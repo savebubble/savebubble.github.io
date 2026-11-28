@@ -191,6 +191,10 @@
     valHomeProfileScale: $("#val-home-profile-scale"),
     setHomeNameScale: $("#set-home-name-scale"),
     valHomeNameScale: $("#val-home-name-scale"),
+    setHomeNoteScale: $("#set-home-note-scale"),
+    valHomeNoteScale: $("#val-home-note-scale"),
+    setHomeBtnScale: $("#set-home-btn-scale"),
+    valHomeBtnScale: $("#val-home-btn-scale"),
     metaThemeColor: $("#meta-theme-color"),
     toast: $("#toast"),
   };
@@ -388,6 +392,18 @@
     return Number.isFinite(n) ? clamp(n, 60, 160) : 100;
   }
 
+  function getHomeNoteScale(override) {
+    const raw = override != null ? override : mainSettings().homeNoteScale;
+    const n = Number(raw);
+    return Number.isFinite(n) ? clamp(n, 60, 160) : 100;
+  }
+
+  function getHomeBtnScale(override) {
+    const raw = override != null ? override : mainSettings().homeBtnScale;
+    const n = Number(raw);
+    return Number.isFinite(n) ? clamp(n, 60, 150) : 100;
+  }
+
   function setting(key) {
     const r = state.remote;
     switch (key) {
@@ -414,6 +430,8 @@
     const uiScale = getUiScale(draft && draft.uiScale);
     const homeProfileScale = getHomeProfileScale(draft && draft.homeProfileScale);
     const homeNameScale = getHomeNameScale(draft && draft.homeNameScale);
+    const homeNoteScale = getHomeNoteScale(draft && draft.homeNoteScale);
+    const homeBtnScale = getHomeBtnScale(draft && draft.homeBtnScale);
     const profileRatio = homeProfileScale / 100;
     const homeUiRatio = clamp(0.45 + 0.55 * profileRatio, 0.65, 1.3);
     const darkUi = isDarkHex(theme.uiBg);
@@ -426,6 +444,8 @@
     root.setProperty("--home-profile-scale", String(profileRatio));
     root.setProperty("--home-ui-scale", homeUiRatio.toFixed(4));
     root.setProperty("--home-name-scale", String(homeNameScale / 100));
+    root.setProperty("--home-note-scale", String(homeNoteScale / 100));
+    root.setProperty("--home-btn-scale", String(homeBtnScale / 100));
     root.setProperty("--home-name-color", rgba(theme.homeName, a("homeName")));
     root.setProperty(
       "--home-name-shadow",
@@ -2718,7 +2738,7 @@
   })();
 
   /* ---------------- 설정 (아티스트) ---------------- */
-  function syncSettingsUI(theme, fontSize, uiScale, homeProfileScale, homeNameScale, effect) {
+  function syncSettingsUI(theme, fontSize, uiScale, homeProfileScale, homeNameScale, homeNoteScale, homeBtnScale, effect) {
     $$('input[name="effect"]').forEach((r) => { r.checked = r.value === effect; });
     el.setFontSize.value = String(fontSize);
     el.valFontSize.textContent = `${fontSize}px`;
@@ -2728,6 +2748,10 @@
     if (el.valHomeProfileScale) el.valHomeProfileScale.textContent = `${homeProfileScale}%`;
     if (el.setHomeNameScale) el.setHomeNameScale.value = String(homeNameScale);
     if (el.valHomeNameScale) el.valHomeNameScale.textContent = `${homeNameScale}%`;
+    if (el.setHomeNoteScale) el.setHomeNoteScale.value = String(homeNoteScale);
+    if (el.valHomeNoteScale) el.valHomeNoteScale.textContent = `${homeNoteScale}%`;
+    if (el.setHomeBtnScale) el.setHomeBtnScale.value = String(homeBtnScale);
+    if (el.valHomeBtnScale) el.valHomeBtnScale.textContent = `${homeBtnScale}%`;
     Palette.sync(theme);
     ShareImage.sync();
     Bgm.syncSettings();
@@ -2742,6 +2766,8 @@
         uiScale: getUiScale(),
         homeProfileScale: getHomeProfileScale(),
         homeNameScale: getHomeNameScale(),
+        homeNoteScale: getHomeNoteScale(),
+        homeBtnScale: getHomeBtnScale(),
         effect: setting("effect"),
       };
     }
@@ -2761,7 +2787,16 @@
       const inp = $(s);
       if (inp) inp.value = "";
     });
-    syncSettingsUI(getTheme(), getFontSize(), getUiScale(), getHomeProfileScale(), getHomeNameScale(), setting("effect"));
+    syncSettingsUI(
+      getTheme(),
+      getFontSize(),
+      getUiScale(),
+      getHomeProfileScale(),
+      getHomeNameScale(),
+      getHomeNoteScale(),
+      getHomeBtnScale(),
+      setting("effect")
+    );
     openModal(el.settingsModal);
     if (focusField) focusField.focus();
   }
@@ -2943,31 +2978,51 @@
       el.valHomeNameScale.textContent = `${draft.homeNameScale}%`;
       applyAppearance(draft);
     });
+    el.setHomeNoteScale?.addEventListener("input", () => {
+      const draft = ensureDraft();
+      draft.homeNoteScale = Number(el.setHomeNoteScale.value);
+      el.valHomeNoteScale.textContent = `${draft.homeNoteScale}%`;
+      applyAppearance(draft);
+    });
+    el.setHomeBtnScale?.addEventListener("input", () => {
+      const draft = ensureDraft();
+      draft.homeBtnScale = Number(el.setHomeBtnScale.value);
+      el.valHomeBtnScale.textContent = `${draft.homeBtnScale}%`;
+      applyAppearance(draft);
+    });
     $("#btn-save-size").addEventListener("click", async () => {
       const fontSize = getFontSize(el.setFontSize.value);
       const uiScale = getUiScale(el.setUiScale.value);
       const homeProfileScale = getHomeProfileScale(el.setHomeProfileScale && el.setHomeProfileScale.value);
       const homeNameScale = getHomeNameScale(el.setHomeNameScale && el.setHomeNameScale.value);
-      const ok = await save("main", { ...mainSettings(), fontSize, uiScale, homeProfileScale, homeNameScale }, "글씨·전체 크기를 저장했어요");
+      const homeNoteScale = getHomeNoteScale(el.setHomeNoteScale && el.setHomeNoteScale.value);
+      const homeBtnScale = getHomeBtnScale(el.setHomeBtnScale && el.setHomeBtnScale.value);
+      const ok = await save("main", { ...mainSettings(), fontSize, uiScale, homeProfileScale, homeNameScale, homeNoteScale, homeBtnScale }, "글씨·전체 크기를 저장했어요");
       if (ok && state.previewDraft) {
         state.previewDraft.fontSize = fontSize;
         state.previewDraft.uiScale = uiScale;
         state.previewDraft.homeProfileScale = homeProfileScale;
         state.previewDraft.homeNameScale = homeNameScale;
+        state.previewDraft.homeNoteScale = homeNoteScale;
+        state.previewDraft.homeBtnScale = homeBtnScale;
       }
     });
     $("#btn-reset-size").addEventListener("click", async () => {
-      const ok = await save("main", { ...mainSettings(), fontSize: 17, uiScale: 100, homeProfileScale: 100, homeNameScale: 100 }, "크기를 기본값으로 바꿨어요");
+      const ok = await save("main", { ...mainSettings(), fontSize: 17, uiScale: 100, homeProfileScale: 100, homeNameScale: 100, homeNoteScale: 100, homeBtnScale: 100 }, "크기를 기본값으로 바꿨어요");
       if (ok) {
         if (state.previewDraft) {
           state.previewDraft.fontSize = 17;
           state.previewDraft.uiScale = 100;
           state.previewDraft.homeProfileScale = 100;
           state.previewDraft.homeNameScale = 100;
+          state.previewDraft.homeNoteScale = 100;
+          state.previewDraft.homeBtnScale = 100;
         }
         syncSettingsUI(
           state.previewDraft ? state.previewDraft.theme : getTheme(),
           17,
+          100,
+          100,
           100,
           100,
           100,
@@ -3035,7 +3090,7 @@
         draft.theme = { ...preset.theme };
         draft.themeAlpha = { ...DEFAULT_ALPHA };
         draft.effect = preset.effect;
-        syncSettingsUI(draft.theme, draft.fontSize, draft.uiScale, draft.homeProfileScale, draft.homeNameScale, draft.effect);
+        syncSettingsUI(draft.theme, draft.fontSize, draft.uiScale, draft.homeProfileScale, draft.homeNameScale, draft.homeNoteScale, draft.homeBtnScale, draft.effect);
         applyAppearance(draft);
         Effects.set(draft.effect);
         toast("미리보기 적용됨 · '색상 저장'을 누르면 반영돼요");
@@ -3064,6 +3119,8 @@
           state.previewDraft ? state.previewDraft.uiScale : getUiScale(),
           state.previewDraft ? state.previewDraft.homeProfileScale : getHomeProfileScale(),
           state.previewDraft ? state.previewDraft.homeNameScale : getHomeNameScale(),
+          state.previewDraft ? state.previewDraft.homeNoteScale : getHomeNoteScale(),
+          state.previewDraft ? state.previewDraft.homeBtnScale : getHomeBtnScale(),
           (state.previewDraft && state.previewDraft.effect) || setting("effect")
         );
         applyAppearance(state.previewDraft);

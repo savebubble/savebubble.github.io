@@ -8,6 +8,8 @@
   --home-profile-scale: 1;
   --home-ui-scale: 1;
   --home-name-scale: 1;
+  --home-note-scale: 1;
+  --home-btn-scale: 1;
   --home-name-color: #1d1d1f;
   --home-name-shadow: 0 1px 8px rgba(255, 255, 255, .65);
   --chat-name-color: #ffffff;
@@ -180,15 +182,15 @@ body.is-booting .header-name { opacity: 0; }
   position: absolute;
   z-index: 2;
   left: 50%;
-  bottom: calc(100% + 26px * var(--ui-scale) * var(--home-ui-scale));
+  bottom: calc(100% + 28px * var(--ui-scale) * var(--home-note-scale));
   transform: translateX(-50%);
   width: max-content;
-  max-width: calc(240px * var(--ui-scale) * var(--home-ui-scale));
-  padding: calc(11px * var(--ui-scale) * var(--home-ui-scale)) calc(18px * var(--ui-scale) * var(--home-ui-scale));
-  border-radius: calc(22px * var(--ui-scale) * var(--home-ui-scale));
+  max-width: calc(270px * var(--ui-scale) * var(--home-note-scale));
+  padding: calc(13px * var(--ui-scale) * var(--home-note-scale)) calc(22px * var(--ui-scale) * var(--home-note-scale));
+  border-radius: calc(24px * var(--ui-scale) * var(--home-note-scale));
   background: var(--ui-bg);
   box-shadow: 0 6px 22px rgba(60, 40, 120, .16);
-  font-size: calc(var(--chat-font-size) * 0.88 * var(--ui-scale) * var(--home-ui-scale));
+  font-size: calc(var(--chat-font-size) * 1.02 * var(--ui-scale) * var(--home-note-scale));
   line-height: 1.45;
   text-align: center;
   color: var(--ui-text);
@@ -202,16 +204,16 @@ body.is-booting .header-name { opacity: 0; }
   box-shadow: 0 3px 8px rgba(60, 40, 120, .12);
 }
 .home-note::before {
-  width: calc(13px * var(--ui-scale) * var(--home-ui-scale));
-  height: calc(13px * var(--ui-scale) * var(--home-ui-scale));
-  left: calc(26px * var(--ui-scale) * var(--home-ui-scale));
-  bottom: calc(-10px * var(--ui-scale) * var(--home-ui-scale));
+  width: calc(14px * var(--ui-scale) * var(--home-note-scale));
+  height: calc(14px * var(--ui-scale) * var(--home-note-scale));
+  left: calc(28px * var(--ui-scale) * var(--home-note-scale));
+  bottom: calc(-10px * var(--ui-scale) * var(--home-note-scale));
 }
 .home-note::after {
-  width: calc(7px * var(--ui-scale) * var(--home-ui-scale));
-  height: calc(7px * var(--ui-scale) * var(--home-ui-scale));
-  left: calc(19px * var(--ui-scale) * var(--home-ui-scale));
-  bottom: calc(-20px * var(--ui-scale) * var(--home-ui-scale));
+  width: calc(8px * var(--ui-scale) * var(--home-note-scale));
+  height: calc(8px * var(--ui-scale) * var(--home-note-scale));
+  left: calc(20px * var(--ui-scale) * var(--home-note-scale));
+  bottom: calc(-21px * var(--ui-scale) * var(--home-note-scale));
 }
 .home-note-text {
   display: -webkit-box;
@@ -263,14 +265,15 @@ body.is-artist .home-note:active { filter: brightness(.95); }
   background: var(--ui-bg);
   -webkit-backdrop-filter: blur(10px);
   backdrop-filter: blur(10px);
-  border-radius: calc(34px * var(--ui-scale)) calc(34px * var(--ui-scale)) 0 0;
+  border-radius: calc(28px * var(--ui-scale) * var(--home-btn-scale)) calc(28px * var(--ui-scale) * var(--home-btn-scale)) 0 0;
   box-shadow: 0 -4px 24px rgba(0, 0, 0, .06);
 }
 .home-chat-btn {
   display: block;
   width: 100%;
-  height: calc(104px * var(--ui-scale));
-  font-size: calc(21px * var(--font-scale) * var(--ui-scale));
+  height: calc(74px * var(--ui-scale) * var(--home-btn-scale));
+  padding-top: calc(4px * var(--ui-scale));
+  font-size: calc(19px * var(--font-scale) * var(--ui-scale) * var(--home-btn-scale));
   font-weight: 500;
   letter-spacing: .02em;
   color: var(--ui-text);
