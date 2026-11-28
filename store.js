@@ -16,7 +16,9 @@
     const MSG_KEY = "bubble-demo-messages";
     const SET_KEY = "bubble-demo-settings";
     const AUTH_KEY = "bubble-demo-artist";
+    const PW_KEY = "bubble-demo-password";
     const listeners = { messages: [], settings: [], auth: [] };
+    const currentDemoPw = () => localStorage.getItem(PW_KEY) || String(config.demoPassword);
 
     const read = (key, fallback) => {
       try {
@@ -91,10 +93,19 @@
         emit("settings");
       },
       async login(password) {
-        if (password !== String(config.demoPassword)) return false;
+        if (password !== currentDemoPw()) return false;
         sessionStorage.setItem(AUTH_KEY, "1");
         emit("auth");
         return true;
+      },
+      async changePassword(currentPassword, newPassword) {
+        if (currentPassword !== currentDemoPw()) {
+          throw new Error("현재 비밀번호가 올바르지 않아요.");
+        }
+        if (String(newPassword || "").length < 6) {
+          throw new Error("새 비밀번호는 6자 이상으로 입력해 주세요.");
+        }
+        localStorage.setItem(PW_KEY, String(newPassword));
       },
       async logout() {
         sessionStorage.removeItem(AUTH_KEY);
@@ -202,6 +213,33 @@
         }
       },
 
+      async changePassword(currentPassword, newPassword) {
+        const user = auth.currentUser;
+        if (!isArtistUser(user)) {
+          throw new Error("아티스트로 로그인한 뒤 다시 시도해 주세요.");
+        }
+        try {
+          const cred = authMod.EmailAuthProvider.credential(artistEmail, currentPassword);
+          await authMod.reauthenticateWithCredential(user, cred);
+          await authMod.updatePassword(user, newPassword);
+        } catch (err) {
+          const code = err && err.code;
+          if (code === "auth/wrong-password" || code === "auth/invalid-credential") {
+            throw new Error("현재 비밀번호가 올바르지 않아요.");
+          }
+          if (code === "auth/weak-password") {
+            throw new Error("새 비밀번호는 6자 이상으로 입력해 주세요.");
+          }
+          if (code === "auth/too-many-requests") {
+            throw new Error("시도가 너무 많아요. 잠시 후 다시 해 주세요.");
+          }
+          if (code === "auth/network-request-failed") {
+            throw new Error("인터넷 연결을 확인해 주세요.");
+          }
+          throw new Error("비밀번호를 바꾸지 못했어요. 다시 로그인 후 시도해 주세요.");
+        }
+      },
+
       async logout() {
         await authMod.signOut(auth);
       },
@@ -209,8 +247,11 @@
   }
 
   window.createStore = async function (config) {
+    const isLocalDemo =
+      (location.hostname === "localhost" || location.hostname === "127.0.0.1") &&
+      new URLSearchParams(location.search).get("demo") === "1";
     const fb = config.firebase || {};
-    if (fb.apiKey && fb.projectId) {
+    if (!isLocalDemo && fb.apiKey && fb.projectId) {
       return createFirebaseStore(config);
     }
     return createDemoStore(config);

@@ -3,20 +3,39 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#000000">
-  <title>버블</title>
+  <meta id="meta-theme-color" name="theme-color" content="#ffffff">
+  <title>버블 🫧</title>
+  <meta name="description" content="세이브와 함께하는 프라이빗 버블 채팅 🫧">
+
+  <!-- 공유 시 미리보기 카드 (카카오톡, 트위터/X, 디스코드 등) -->
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://savebubble.github.io/">
+  <meta property="og:site_name" content="버블 🫧">
+  <meta property="og:title" content="버블 🫧">
+  <meta property="og:description" content="세이브와 함께하는 프라이빗 버블 채팅 🫧">
+  <meta property="og:image" content="https://savebubble.github.io/assets/og-image.jpg?v=9">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="버블 🫧">
+  <meta name="twitter:description" content="여기를 눌러 링크를 확인하세요.">
+  <meta name="twitter:image" content="https://savebubble.github.io/assets/og-image.jpg?v=13">
+
+  <!-- Firebase 초기 연결 속도 개선 -->
+  <link rel="preconnect" href="https://www.gstatic.com" crossorigin>
+  <link rel="preconnect" href="https://firestore.googleapis.com" crossorigin>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
   <!-- 파일을 고친 뒤 ?v= 숫자를 올리면 방문자 브라우저가 새 파일을 받아요 -->
-  <link rel="stylesheet" href="style.css?v=5">
+  <link rel="stylesheet" href="style.css?v=13">
 </head>
-<body class="is-fan">
+<body class="is-fan is-booting">
   <!-- 버블 하트 아이콘 (여러 곳에서 재사용) -->
   <svg width="0" height="0" style="position:absolute" aria-hidden="true">
     <defs>
       <linearGradient id="heart-grad" x1="0" y1="0" x2="1" y2="1">
-        <stop offset="0" stop-color="#d6ecff"/>
-        <stop offset="0.55" stop-color="#9fcdf7"/>
-        <stop offset="1" stop-color="#78b4ec"/>
+        <stop offset="0" style="stop-color: var(--heart-1, #d6ecff)"/>
+        <stop offset="0.55" style="stop-color: var(--heart-2, #9fcdf7)"/>
+        <stop offset="1" style="stop-color: var(--heart-3, #78b4ec)"/>
       </linearGradient>
       <symbol id="icon-heart" viewBox="0 0 24 22">
         <path fill="url(#heart-grad)" d="M12 21.2 10.4 19.8C4.6 14.6 1 11.3 1 7.2 1 3.9 3.6 1.3 6.9 1.3c1.9 0 3.7.9 5.1 2.3 1.4-1.4 3.2-2.3 5.1-2.3 3.3 0 5.9 2.6 5.9 5.9 0 4.1-3.6 7.4-9.4 12.6Z"/>
@@ -26,23 +45,30 @@
   </svg>
 
   <div class="app">
+    <audio id="bgm-audio" loop preload="metadata" playsinline></audio>
+    <div id="bgm-yt-host" class="bgm-yt-host" aria-hidden="true"></div>
 
     <!-- ========== 1. 프로필 화면 ========== -->
     <section id="screen-home" class="screen screen-home is-active" aria-label="프로필">
       <div class="home-bg js-home-bg"></div>
+      <button id="btn-bgm-home" class="bgm-pill js-bgm-toggle" type="button" hidden aria-label="배경음악 재생 또는 일시정지">
+        <span class="bgm-disc" aria-hidden="true"><img class="js-bgm-cover" alt=""></span>
+        <span class="bgm-pill-title js-bgm-title">BGM</span>
+        <span class="bgm-bars" aria-hidden="true"><i></i><i></i><i></i></span>
+      </button>
       <div class="home-profile">
         <div class="home-avatar-wrap">
-          <!-- 상태메시지 말풍선 (인스타 노트처럼) -->
+          <!-- 상태메시지 말풍선 (프로필 사진을 가리지 않도록 위쪽에 배치) -->
           <div id="home-note" class="home-note" hidden>
             <span id="home-note-text" class="home-note-text"></span>
           </div>
           <div class="home-avatar">
-            <img class="js-avatar" src="assets/profile.svg" alt="프로필 사진">
+            <img class="js-avatar" alt="프로필 사진">
           </div>
         </div>
         <div class="home-name-row">
           <span class="artist-badge">ARTIST</span>
-          <span class="home-name js-nickname">아티스트</span>
+          <span class="home-name js-nickname"></span>
         </div>
       </div>
       <div class="home-sheet">
@@ -58,11 +84,16 @@
       <header class="chat-header">
         <!-- 기본 헤더 -->
         <div class="header-row header-normal">
-          <button id="btn-back" class="icon-btn" type="button" aria-label="뒤로">
-            <svg viewBox="0 0 24 24" width="28" height="28"><path d="M15 5 8 12l7 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-          </button>
+          <div class="header-left">
+            <button id="btn-back" class="icon-btn" type="button" aria-label="뒤로">
+              <svg viewBox="0 0 24 24" width="28" height="28"><path d="M15 5 8 12l7 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </button>
+            <button id="btn-bgm-chat" class="icon-btn bgm-icon-btn js-bgm-toggle" type="button" hidden aria-label="배경음악 재생 또는 일시정지">
+              <span class="bgm-disc bgm-disc-sm" aria-hidden="true"><img class="js-bgm-cover" alt=""></span>
+            </button>
+          </div>
           <div class="header-title">
-            <div class="header-name js-nickname">아티스트</div>
+            <div class="header-name js-nickname"></div>
             <div class="bubble-line">
               <span class="bubble-label js-bubble-label">bubble</span>
               <svg class="bubble-heart" aria-hidden="true"><use href="#icon-heart"/></svg>
@@ -120,7 +151,7 @@
         <!-- 아티스트 답장 대상 -->
         <div id="reply-bar" class="reply-bar" hidden>
           <div class="reply-bar-text">
-            <div class="reply-bar-title"><b class="js-nickname">아티스트</b>의 답장</div>
+            <div class="reply-bar-title"><b class="js-nickname"></b>의 답장</div>
             <div id="reply-bar-quote" class="reply-bar-quote"></div>
           </div>
           <button id="btn-reply-cancel" class="icon-btn icon-btn-sm" type="button" aria-label="답장 취소">
@@ -232,12 +263,291 @@
         </div>
 
         <div class="set-row">
-          <div class="set-label">효과</div>
+          <div class="set-label">효과 <span class="set-hint">채팅 화면에 내리는 효과</span></div>
           <div class="segmented" role="radiogroup" aria-label="효과">
             <label><input type="radio" name="effect" value="none"><span>없음</span></label>
             <label><input type="radio" name="effect" value="snow"><span>눈</span></label>
             <label><input type="radio" name="effect" value="sakura"><span>벚꽃</span></label>
+            <label><input type="radio" name="effect" value="autumn"><span>낙엽</span></label>
           </div>
+        </div>
+
+        <!-- 글씨 크기 & 전체 크기 -->
+        <div class="set-row">
+          <div class="set-label">글씨 · 전체 크기 <span class="set-hint">움직이면 바로 미리보기</span></div>
+          <div class="range-group">
+            <div class="range-item">
+              <div class="range-head">
+                <span>글씨 크기</span>
+                <strong id="val-font-size" class="range-val">17px</strong>
+              </div>
+              <input id="set-font-size" class="range-slider" type="range" min="12" max="24" step="0.5" value="17">
+            </div>
+            <div class="range-item">
+              <div class="range-head">
+                <span>전체 UI 크기</span>
+                <strong id="val-ui-scale" class="range-val">100%</strong>
+              </div>
+              <input id="set-ui-scale" class="range-slider" type="range" min="70" max="115" step="5" value="100">
+            </div>
+            <div class="range-item">
+              <div class="range-head">
+                <span>프로필 이름 크기 (ARTIST · 닉네임)</span>
+                <strong id="val-home-name-scale" class="range-val">100%</strong>
+              </div>
+              <input id="set-home-name-scale" class="range-slider" type="range" min="60" max="160" step="5" value="100">
+            </div>
+          </div>
+          <div class="set-inline set-actions">
+            <button id="btn-save-size" class="small-btn" type="button">크기 저장</button>
+            <button id="btn-reset-size" class="small-btn ghost" type="button">기본값</button>
+          </div>
+        </div>
+
+        <!-- 테마 & 색상 자유 설정 -->
+        <div class="set-row">
+          <div class="set-label">테마 프리셋 <span class="set-hint">원클릭 적용 후 저장</span></div>
+          <div class="preset-grid">
+            <button class="preset-btn" type="button" data-preset="default">🫧 기본</button>
+            <button class="preset-btn" type="button" data-preset="autumn">🍂 가을</button>
+            <button class="preset-btn" type="button" data-preset="winter">❄️ 겨울</button>
+            <button class="preset-btn" type="button" data-preset="sakura">🌸 벚꽃</button>
+            <button class="preset-btn" type="button" data-preset="night">🌙 밤하늘</button>
+            <button class="preset-btn" type="button" data-preset="mint">🌿 민트</button>
+          </div>
+        </div>
+
+        <div class="set-row">
+          <div class="set-label">채팅 · UI 컬러 팔레트 <span class="set-hint">부위를 고르고 원하는 색을 자유롭게 선택</span></div>
+
+          <!-- 색을 바꿀 부위 선택 -->
+          <div class="color-targets" role="tablist" aria-label="색상 변경 부위">
+            <button class="color-target-btn is-active" type="button" data-target="myBubbleBg"><span class="target-dot"></span>내 말풍선</button>
+            <button class="color-target-btn" type="button" data-target="myBubbleText"><span class="target-dot"></span>내 글자</button>
+            <button class="color-target-btn" type="button" data-target="otherBubbleBg"><span class="target-dot"></span>상대 말풍선</button>
+            <button class="color-target-btn" type="button" data-target="otherBubbleText"><span class="target-dot"></span>상대 글자</button>
+            <button class="color-target-btn" type="button" data-target="homeName"><span class="target-dot"></span>프로필 닉네임</button>
+            <button class="color-target-btn" type="button" data-target="chatName"><span class="target-dot"></span>채팅 닉네임</button>
+            <button class="color-target-btn" type="button" data-target="chatBg"><span class="target-dot"></span>채팅 배경</button>
+            <button class="color-target-btn" type="button" data-target="homeBg"><span class="target-dot"></span>프로필 배경</button>
+            <button class="color-target-btn" type="button" data-target="uiBg"><span class="target-dot"></span>UI 배경</button>
+            <button class="color-target-btn" type="button" data-target="uiText"><span class="target-dot"></span>UI 글자</button>
+            <button class="color-target-btn" type="button" data-target="accent"><span class="target-dot"></span>포인트 색</button>
+            <button class="color-target-btn" type="button" data-target="badge"><span class="target-dot"></span>배지·하트</button>
+            <button class="color-target-btn" type="button" data-target="quoteBg"><span class="target-dot"></span>답장 카드</button>
+            <button class="color-target-btn" type="button" data-target="quoteText"><span class="target-dot"></span>답장 글자</button>
+          </div>
+
+          <!-- 인터랙티브 컬러 팔레트 -->
+          <div class="palette-panel">
+            <div class="palette-head">
+              <div class="palette-current">
+                <span id="palette-preview" class="palette-preview"></span>
+                <span id="palette-target-label" class="palette-target-label">내 말풍선</span>
+              </div>
+              <div class="palette-hex-wrap">
+                <input id="palette-hex" class="palette-hex" type="text" maxlength="7" spellcheck="false" aria-label="색상 코드 (HEX)" placeholder="#2e5c9c">
+                <label class="palette-native-btn" title="기기 기본 색상표 열기">
+                  🎨
+                  <input id="palette-native" type="color" hidden>
+                </label>
+              </div>
+            </div>
+
+            <div id="palette-sv-wrap" class="palette-sv-wrap">
+              <canvas id="palette-sv" class="palette-sv" width="320" height="168"></canvas>
+              <span id="palette-sv-thumb" class="palette-sv-thumb"></span>
+            </div>
+
+            <div class="palette-hue-wrap">
+              <input id="palette-hue" class="palette-hue" type="range" min="0" max="359" step="1" value="215" aria-label="색상 스펙트럼">
+            </div>
+
+            <div id="palette-swatches" class="palette-swatches" aria-label="추천 색상 팔레트"></div>
+          </div>
+
+          <div class="set-inline set-actions">
+            <button id="btn-save-theme" class="small-btn" type="button">색상 저장</button>
+            <button id="btn-reset-theme" class="small-btn ghost" type="button">기본값</button>
+          </div>
+        </div>
+
+        <!-- 배경음악 (BGM) -->
+        <div class="set-row">
+          <div class="set-label">배경음악 (BGM) <span class="set-hint">노래 파일 · 구간 반복 · 음반 사진</span></div>
+
+          <div class="bgm-status-card">
+            <div class="bgm-status-main">
+              <span class="bgm-disc bgm-disc-lg" aria-hidden="true"><img id="bgm-cover-preview" class="js-bgm-cover" alt=""></span>
+              <div class="bgm-status-text">
+                <div id="bgm-current-title" class="bgm-current-title">설정된 노래가 없어요</div>
+                <div id="bgm-current-sub" class="bgm-current-sub">MP3 · M4A · WAV 파일 또는 유튜브 링크</div>
+              </div>
+            </div>
+            <button id="btn-bgm-preview" class="small-btn ghost bgm-mini-btn" type="button">▶ 미리듣기</button>
+          </div>
+
+          <div id="bgm-seek-wrap" class="bgm-seek-wrap" hidden>
+            <input id="bgm-seek" class="range-slider" type="range" min="0" max="100" step="0.1" value="0" aria-label="재생 위치 이동">
+            <div class="bgm-seek-times">
+              <span id="bgm-time-cur">0:00</span>
+              <span id="bgm-time-total">0:00</span>
+            </div>
+          </div>
+
+          <div class="set-inline set-actions">
+            <label class="small-btn">노래 선택<input id="set-bgm-file" type="file" accept="audio/*,.mp3,.m4a,.wav,.ogg" hidden></label>
+            <div class="segmented segmented-sm" role="radiogroup" aria-label="배경음 켜기 끄기">
+              <label><input type="radio" name="bgmEnabled" value="on" checked><span>켜기</span></label>
+              <label><input type="radio" name="bgmEnabled" value="off"><span>끄기</span></label>
+            </div>
+          </div>
+
+          <div class="set-inline set-actions">
+            <label class="small-btn ghost">음반 사진 선택<input id="set-bgm-cover" type="file" accept="image/*" hidden></label>
+            <button id="btn-reset-bgm-cover" class="small-btn ghost" type="button">프로필 사진 쓰기</button>
+          </div>
+
+          <div class="share-fields">
+            <input id="set-bgm-title" class="field field-sm" type="text" maxlength="40" placeholder="노래 제목 (프로필 음악 버튼에 표시)">
+            <input id="set-bgm-url" class="field field-sm" type="url" placeholder="또는 유튜브 / 음원 링크 (https://youtu.be/...)">
+          </div>
+
+          <!-- 원하는 구간 반복 설정 -->
+          <div class="bgm-clip-box">
+            <div class="bgm-clip-head">
+              <span>재생 구간 (반복)</span>
+              <span class="set-hint">분:초 형식 (예: 0:45 ~ 1:30 · 비우면 전체)</span>
+            </div>
+            <div class="bgm-clip-grid">
+              <div class="bgm-clip-field">
+                <label for="set-bgm-start">시작</label>
+                <div class="bgm-clip-input-row">
+                  <input id="set-bgm-start" class="field field-sm bgm-time-input" type="text" inputmode="numeric" placeholder="0:00">
+                  <button id="btn-mark-start" class="bgm-mark-btn" type="button" title="현재 재생 위치를 시작으로 지정">현재</button>
+                </div>
+              </div>
+              <div class="bgm-clip-field">
+                <label for="set-bgm-end">끝</label>
+                <div class="bgm-clip-input-row">
+                  <input id="set-bgm-end" class="field field-sm bgm-time-input" type="text" inputmode="numeric" placeholder="끝까지">
+                  <button id="btn-mark-end" class="bgm-mark-btn" type="button" title="현재 재생 위치를 끝으로 지정">현재</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="range-item bgm-vol-row">
+            <div class="range-head">
+              <span>기본 볼륨</span>
+              <strong id="val-bgm-vol" class="range-val">45%</strong>
+            </div>
+            <input id="set-bgm-vol" class="range-slider" type="range" min="10" max="100" step="5" value="45">
+          </div>
+
+          <div class="set-inline set-actions share-btn-row">
+            <button id="btn-save-bgm" class="small-btn" type="button">배경음 저장</button>
+            <button id="btn-clear-bgm" class="small-btn ghost" type="button">노래 지우기</button>
+          </div>
+          <p class="set-foot-note">💡 노래 파일(최대 15MB)은 아래 <b>GitHub 자동 반영 연결</b>을 해두면 버튼 한 번으로 자동 업로드돼요. (유튜브 링크나 480KB 이하 짧은 음원은 연결 없이도 바로 저장 가능!)</p>
+        </div>
+
+        <!-- 링크 공유 미리보기 사진 & 이름 (카톡 / 트위터 / 디스코드) -->
+        <div class="set-row">
+          <div class="set-label">링크 공유 사진 · 이름 <span class="set-hint">카톡·SNS 링크 전송 시 보이는 카드</span></div>
+
+          <div class="share-card-preview">
+            <img id="og-preview-img" class="og-preview-img" alt="링크 공유 미리보기" hidden>
+            <div class="share-card-meta">
+              <div id="og-preview-title" class="share-card-title">버블 🫧</div>
+              <div id="og-preview-desc" class="share-card-desc">여기를 눌러 링크를 확인하세요.</div>
+              <div class="share-card-url">savebubble.github.io</div>
+            </div>
+          </div>
+
+          <div class="set-inline set-actions">
+            <label class="small-btn">사진 선택<input id="set-og-file" type="file" accept="image/*" hidden></label>
+            <div class="segmented segmented-sm" role="radiogroup" aria-label="공유 사진 스타일">
+              <label><input type="radio" name="ogStyle" value="cover" checked><span>꽉 채우기</span></label>
+              <label><input type="radio" name="ogStyle" value="card"><span>버블 카드</span></label>
+            </div>
+          </div>
+
+          <div class="share-fields">
+            <label class="share-field-label" for="set-og-title">공유할 때 보이는 이름 (제목)</label>
+            <input id="set-og-title" class="field field-sm" type="text" maxlength="40" placeholder="예: 세이브🫧">
+            <label class="share-field-label" for="set-og-desc">공유 설명 (아래 작은 글씨)</label>
+            <input id="set-og-desc" class="field field-sm" type="text" maxlength="80" placeholder="여기를 눌러 링크를 확인하세요.">
+          </div>
+
+          <div class="set-inline set-actions share-btn-row">
+            <button id="btn-publish-og" class="small-btn" type="button">공유 사진·이름 바로 반영</button>
+            <button id="btn-download-og" class="small-btn ghost" type="button">사진 저장</button>
+          </div>
+
+          <details id="gh-token-box" class="gh-token-box">
+            <summary>🔑 GitHub 자동 반영 연결 <span id="gh-token-status" class="gh-token-status">미연결</span></summary>
+            <p class="gh-token-help">
+              카톡·트위터 공유 미리보기는 GitHub의 <code>assets/og-image.jpg</code> 파일을 읽기 때문에,
+              GitHub 토큰을 <b>한 번만</b> 넣어 두면 여기서 <b>'공유 사진 바로 반영'</b> 버튼만으로 자동 교체돼요.<br>
+              (토큰은 이 브라우저에만 저장되며, 다른 사람에게 절대 노출되지 않아요.)
+            </p>
+            <div class="set-inline">
+              <input id="set-gh-token" class="field field-sm" type="password" placeholder="github_pat_... 토큰 붙여넣기" autocomplete="off">
+              <button id="btn-save-gh-token" class="small-btn" type="button">연결</button>
+              <button id="btn-clear-gh-token" class="small-btn ghost" type="button">해제</button>
+            </div>
+            <div class="gh-token-links">
+              <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">GitHub 토큰 만들기 ↗</a>
+              <span>· 권한: 이 저장소만 선택 → Contents (Read and write)</span>
+            </div>
+          </details>
+        </div>
+
+        <!-- 아티스트 비밀번호 변경 -->
+        <div class="set-row">
+          <div class="set-label">비밀번호 변경 <span class="set-hint">아티스트 로그인 비밀번호 (6자 이상)</span></div>
+          <form id="pw-change-form" class="share-fields" autocomplete="off">
+            <input id="set-pw-current" class="field field-sm" type="password" placeholder="현재 비밀번호" autocomplete="current-password">
+            <input id="set-pw-new" class="field field-sm" type="password" placeholder="새 비밀번호 (6자 이상)" autocomplete="new-password">
+            <input id="set-pw-confirm" class="field field-sm" type="password" placeholder="새 비밀번호 확인" autocomplete="new-password">
+            <p id="pw-change-error" class="field-error" hidden></p>
+            <div class="set-inline">
+              <button id="btn-change-password" class="small-btn" type="submit">비밀번호 변경</button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+
+    <!-- ========== 모달: 사진 크기·위치 편집기 ========== -->
+    <div id="crop-modal" class="modal crop-modal" hidden>
+      <div class="modal-card crop-card" role="dialog" aria-modal="true" aria-labelledby="crop-title">
+        <div class="modal-head crop-head">
+          <h2 id="crop-title" class="modal-title">사진 크기 · 위치 조정</h2>
+          <button class="icon-btn modal-close" type="button" data-close aria-label="닫기">
+            <svg viewBox="0 0 24 24" width="26" height="26"><path d="M6 6l12 12M18 6 6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+          </button>
+        </div>
+        <p class="crop-hint">사진을 드래그해서 원하는 위치를 맞추고, 아래 슬라이더로 크기를 조절하세요.</p>
+        <div id="crop-stage" class="crop-stage">
+          <canvas id="crop-canvas" class="crop-canvas"></canvas>
+        </div>
+        <div class="crop-controls">
+          <div class="range-head">
+            <span>사진 크기</span>
+            <strong id="val-crop-zoom" class="range-val">100%</strong>
+          </div>
+          <div class="crop-zoom-row">
+            <button id="btn-crop-out" class="crop-step-btn" type="button" aria-label="축소">−</button>
+            <input id="crop-zoom" class="range-slider" type="range" min="50" max="350" step="1" value="100" aria-label="사진 크기 조절">
+            <button id="btn-crop-in" class="crop-step-btn" type="button" aria-label="확대">+</button>
+          </div>
+        </div>
+        <div class="set-inline crop-actions">
+          <button id="btn-crop-reset" class="small-btn ghost" type="button">딱 맞추기</button>
+          <button id="btn-crop-cancel" class="small-btn ghost" type="button" data-close>취소</button>
+          <button id="btn-crop-apply" class="small-btn crop-apply-btn" type="button">적용하기</button>
         </div>
       </div>
     </div>
@@ -245,8 +555,8 @@
     <div id="toast" class="toast" role="status" hidden></div>
   </div>
 
-  <script src="config.js?v=5"></script>
-  <script src="store.js?v=5"></script>
-  <script src="app.js?v=5"></script>
+  <script src="config.js?v=13"></script>
+  <script src="store.js?v=13"></script>
+  <script src="app.js?v=13"></script>
 </body>
 </html>
