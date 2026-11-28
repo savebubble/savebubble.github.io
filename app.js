@@ -195,6 +195,8 @@
     valHomeNoteScale: $("#val-home-note-scale"),
     setHomeBtnScale: $("#set-home-btn-scale"),
     valHomeBtnScale: $("#val-home-btn-scale"),
+    setChatAvatarScale: $("#set-chat-avatar-scale"),
+    valChatAvatarScale: $("#val-chat-avatar-scale"),
     metaThemeColor: $("#meta-theme-color"),
     toast: $("#toast"),
   };
@@ -404,6 +406,12 @@
     return Number.isFinite(n) ? clamp(n, 60, 150) : 100;
   }
 
+  function getChatAvatarScale(override) {
+    const raw = override != null ? override : mainSettings().chatAvatarScale;
+    const n = Number(raw);
+    return Number.isFinite(n) ? clamp(n, 50, 130) : 85;
+  }
+
   function setting(key) {
     const r = state.remote;
     switch (key) {
@@ -432,6 +440,7 @@
     const homeNameScale = getHomeNameScale(draft && draft.homeNameScale);
     const homeNoteScale = getHomeNoteScale(draft && draft.homeNoteScale);
     const homeBtnScale = getHomeBtnScale(draft && draft.homeBtnScale);
+    const chatAvatarScale = getChatAvatarScale(draft && draft.chatAvatarScale);
     const profileRatio = homeProfileScale / 100;
     const homeUiRatio = clamp(0.45 + 0.55 * profileRatio, 0.65, 1.3);
     const darkUi = isDarkHex(theme.uiBg);
@@ -446,6 +455,7 @@
     root.setProperty("--home-name-scale", String(homeNameScale / 100));
     root.setProperty("--home-note-scale", String(homeNoteScale / 100));
     root.setProperty("--home-btn-scale", String(homeBtnScale / 100));
+    root.setProperty("--chat-avatar-scale", String(chatAvatarScale / 100));
     root.setProperty("--home-name-color", rgba(theme.homeName, a("homeName")));
     root.setProperty(
       "--home-name-shadow",
@@ -2738,7 +2748,7 @@
   })();
 
   /* ---------------- 설정 (아티스트) ---------------- */
-  function syncSettingsUI(theme, fontSize, uiScale, homeProfileScale, homeNameScale, homeNoteScale, homeBtnScale, effect) {
+  function syncSettingsUI(theme, fontSize, uiScale, homeProfileScale, homeNameScale, homeNoteScale, homeBtnScale, chatAvatarScale, effect) {
     $$('input[name="effect"]').forEach((r) => { r.checked = r.value === effect; });
     el.setFontSize.value = String(fontSize);
     el.valFontSize.textContent = `${fontSize}px`;
@@ -2752,6 +2762,8 @@
     if (el.valHomeNoteScale) el.valHomeNoteScale.textContent = `${homeNoteScale}%`;
     if (el.setHomeBtnScale) el.setHomeBtnScale.value = String(homeBtnScale);
     if (el.valHomeBtnScale) el.valHomeBtnScale.textContent = `${homeBtnScale}%`;
+    if (el.setChatAvatarScale) el.setChatAvatarScale.value = String(chatAvatarScale);
+    if (el.valChatAvatarScale) el.valChatAvatarScale.textContent = `${chatAvatarScale}%`;
     Palette.sync(theme);
     ShareImage.sync();
     Bgm.syncSettings();
@@ -2768,6 +2780,7 @@
         homeNameScale: getHomeNameScale(),
         homeNoteScale: getHomeNoteScale(),
         homeBtnScale: getHomeBtnScale(),
+        chatAvatarScale: getChatAvatarScale(),
         effect: setting("effect"),
       };
     }
@@ -2795,6 +2808,7 @@
       getHomeNameScale(),
       getHomeNoteScale(),
       getHomeBtnScale(),
+      getChatAvatarScale(),
       setting("effect")
     );
     openModal(el.settingsModal);
@@ -2990,6 +3004,12 @@
       el.valHomeBtnScale.textContent = `${draft.homeBtnScale}%`;
       applyAppearance(draft);
     });
+    el.setChatAvatarScale?.addEventListener("input", () => {
+      const draft = ensureDraft();
+      draft.chatAvatarScale = Number(el.setChatAvatarScale.value);
+      el.valChatAvatarScale.textContent = `${draft.chatAvatarScale}%`;
+      applyAppearance(draft);
+    });
     $("#btn-save-size").addEventListener("click", async () => {
       const fontSize = getFontSize(el.setFontSize.value);
       const uiScale = getUiScale(el.setUiScale.value);
@@ -2997,7 +3017,8 @@
       const homeNameScale = getHomeNameScale(el.setHomeNameScale && el.setHomeNameScale.value);
       const homeNoteScale = getHomeNoteScale(el.setHomeNoteScale && el.setHomeNoteScale.value);
       const homeBtnScale = getHomeBtnScale(el.setHomeBtnScale && el.setHomeBtnScale.value);
-      const ok = await save("main", { ...mainSettings(), fontSize, uiScale, homeProfileScale, homeNameScale, homeNoteScale, homeBtnScale }, "글씨·전체 크기를 저장했어요");
+      const chatAvatarScale = getChatAvatarScale(el.setChatAvatarScale && el.setChatAvatarScale.value);
+      const ok = await save("main", { ...mainSettings(), fontSize, uiScale, homeProfileScale, homeNameScale, homeNoteScale, homeBtnScale, chatAvatarScale }, "글씨·전체 크기를 저장했어요");
       if (ok && state.previewDraft) {
         state.previewDraft.fontSize = fontSize;
         state.previewDraft.uiScale = uiScale;
@@ -3005,10 +3026,11 @@
         state.previewDraft.homeNameScale = homeNameScale;
         state.previewDraft.homeNoteScale = homeNoteScale;
         state.previewDraft.homeBtnScale = homeBtnScale;
+        state.previewDraft.chatAvatarScale = chatAvatarScale;
       }
     });
     $("#btn-reset-size").addEventListener("click", async () => {
-      const ok = await save("main", { ...mainSettings(), fontSize: 17, uiScale: 100, homeProfileScale: 100, homeNameScale: 100, homeNoteScale: 100, homeBtnScale: 100 }, "크기를 기본값으로 바꿨어요");
+      const ok = await save("main", { ...mainSettings(), fontSize: 17, uiScale: 100, homeProfileScale: 100, homeNameScale: 100, homeNoteScale: 100, homeBtnScale: 100, chatAvatarScale: 85 }, "크기를 기본값으로 바꿨어요");
       if (ok) {
         if (state.previewDraft) {
           state.previewDraft.fontSize = 17;
@@ -3017,6 +3039,7 @@
           state.previewDraft.homeNameScale = 100;
           state.previewDraft.homeNoteScale = 100;
           state.previewDraft.homeBtnScale = 100;
+          state.previewDraft.chatAvatarScale = 85;
         }
         syncSettingsUI(
           state.previewDraft ? state.previewDraft.theme : getTheme(),
@@ -3026,6 +3049,7 @@
           100,
           100,
           100,
+          85,
           (state.previewDraft && state.previewDraft.effect) || setting("effect")
         );
         applyAppearance(state.previewDraft);
@@ -3090,7 +3114,7 @@
         draft.theme = { ...preset.theme };
         draft.themeAlpha = { ...DEFAULT_ALPHA };
         draft.effect = preset.effect;
-        syncSettingsUI(draft.theme, draft.fontSize, draft.uiScale, draft.homeProfileScale, draft.homeNameScale, draft.homeNoteScale, draft.homeBtnScale, draft.effect);
+        syncSettingsUI(draft.theme, draft.fontSize, draft.uiScale, draft.homeProfileScale, draft.homeNameScale, draft.homeNoteScale, draft.homeBtnScale, draft.chatAvatarScale, draft.effect);
         applyAppearance(draft);
         Effects.set(draft.effect);
         toast("미리보기 적용됨 · '색상 저장'을 누르면 반영돼요");
@@ -3121,6 +3145,7 @@
           state.previewDraft ? state.previewDraft.homeNameScale : getHomeNameScale(),
           state.previewDraft ? state.previewDraft.homeNoteScale : getHomeNoteScale(),
           state.previewDraft ? state.previewDraft.homeBtnScale : getHomeBtnScale(),
+          state.previewDraft ? state.previewDraft.chatAvatarScale : getChatAvatarScale(),
           (state.previewDraft && state.previewDraft.effect) || setting("effect")
         );
         applyAppearance(state.previewDraft);
