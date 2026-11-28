@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#000000">
+  <title>버블</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+  <!-- 파일을 고친 뒤 ?v= 숫자를 올리면 방문자 브라우저가 새 파일을 받아요 -->
+  <link rel="stylesheet" href="style.css?v=5">
+</head>
+<body class="is-fan">
+  <!-- 버블 하트 아이콘 (여러 곳에서 재사용) -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <defs>
+      <linearGradient id="heart-grad" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0" stop-color="#d6ecff"/>
+        <stop offset="0.55" stop-color="#9fcdf7"/>
+        <stop offset="1" stop-color="#78b4ec"/>
+      </linearGradient>
+      <symbol id="icon-heart" viewBox="0 0 24 22">
+        <path fill="url(#heart-grad)" d="M12 21.2 10.4 19.8C4.6 14.6 1 11.3 1 7.2 1 3.9 3.6 1.3 6.9 1.3c1.9 0 3.7.9 5.1 2.3 1.4-1.4 3.2-2.3 5.1-2.3 3.3 0 5.9 2.6 5.9 5.9 0 4.1-3.6 7.4-9.4 12.6Z"/>
+        <path fill="#fff" opacity=".7" d="M6.2 4.2c-1.6.4-2.6 1.8-2.6 3.3 0 .5.6.6.8.1.4-1.1 1.2-1.9 2.2-2.3.6-.3.3-1.3-.4-1.1Z"/>
+      </symbol>
+    </defs>
+  </svg>
+
+  <div class="app">
+
+    <!-- ========== 1. 프로필 화면 ========== -->
+    <section id="screen-home" class="screen screen-home is-active" aria-label="프로필">
+      <div class="home-bg js-home-bg"></div>
+      <div class="home-profile">
+        <div class="home-avatar-wrap">
+          <!-- 상태메시지 말풍선 (인스타 노트처럼) -->
+          <div id="home-note" class="home-note" hidden>
+            <span id="home-note-text" class="home-note-text"></span>
+          </div>
+          <div class="home-avatar">
+            <img class="js-avatar" src="assets/profile.svg" alt="프로필 사진">
+          </div>
+        </div>
+        <div class="home-name-row">
+          <span class="artist-badge">ARTIST</span>
+          <span class="home-name js-nickname">아티스트</span>
+        </div>
+      </div>
+      <div class="home-sheet">
+        <button id="btn-enter-chat" class="home-chat-btn" type="button">채팅하기</button>
+      </div>
+    </section>
+
+    <!-- ========== 2. 채팅 화면 ========== -->
+    <section id="screen-chat" class="screen screen-chat" aria-label="채팅">
+      <div class="chat-bg js-chat-bg"></div>
+      <canvas id="effect-canvas" class="effect-canvas" aria-hidden="true"></canvas>
+
+      <header class="chat-header">
+        <!-- 기본 헤더 -->
+        <div class="header-row header-normal">
+          <button id="btn-back" class="icon-btn" type="button" aria-label="뒤로">
+            <svg viewBox="0 0 24 24" width="28" height="28"><path d="M15 5 8 12l7 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+          <div class="header-title">
+            <div class="header-name js-nickname">아티스트</div>
+            <div class="bubble-line">
+              <span class="bubble-label js-bubble-label">bubble</span>
+              <svg class="bubble-heart" aria-hidden="true"><use href="#icon-heart"/></svg>
+              <span class="bubble-count">+ <span class="js-bubble-count">1</span></span>
+            </div>
+          </div>
+          <div class="header-actions">
+            <button id="btn-search" class="icon-btn" type="button" aria-label="채팅 검색">
+              <svg viewBox="0 0 24 24" width="26" height="26"><circle cx="11" cy="11" r="7.5" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="m16.6 16.6 4.4 4.4" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+            </button>
+            <button id="btn-menu" class="icon-btn" type="button" aria-label="메뉴" aria-haspopup="true" aria-expanded="false">
+              <svg viewBox="0 0 24 24" width="26" height="26"><circle cx="12" cy="5" r="2" fill="currentColor"/><circle cx="12" cy="12" r="2" fill="currentColor"/><circle cx="12" cy="19" r="2" fill="currentColor"/></svg>
+            </button>
+          </div>
+        </div>
+
+        <!-- 검색 헤더 -->
+        <div class="header-row header-search">
+          <button id="btn-search-back" class="icon-btn" type="button" aria-label="검색 닫기">
+            <svg viewBox="0 0 24 24" width="28" height="28"><path d="M15 5 8 12l7 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+          <label class="search-box">
+            <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="11" cy="11" r="7.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="m16.6 16.6 4.4 4.4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+            <input id="search-input" type="search" placeholder="채팅 검색" autocomplete="off" enterkeyhint="search">
+          </label>
+          <button id="btn-search-cancel" class="text-btn" type="button">취소</button>
+        </div>
+        <div class="bubble-line search-sub">
+          <span class="bubble-label js-bubble-label">bubble</span>
+          <svg class="bubble-heart" aria-hidden="true"><use href="#icon-heart"/></svg>
+        </div>
+
+        <!-- 점 세 개 메뉴 -->
+        <div id="menu" class="menu" role="menu" hidden>
+          <button class="menu-item artist-only" type="button" role="menuitem" data-action="settings">설정</button>
+          <button class="menu-item artist-only" type="button" role="menuitem" data-action="logout">로그아웃</button>
+          <button class="menu-item fan-only menu-lock" type="button" role="menuitem" data-action="login" aria-label="아티스트 로그인">🔐</button>
+        </div>
+      </header>
+
+      <main id="messages" class="messages" aria-live="polite"></main>
+
+      <!-- 검색 결과 이동 -->
+      <div id="search-nav" class="search-nav" hidden>
+        <span id="search-count" class="search-count">0 / 0</span>
+        <button id="btn-search-up" class="nav-btn" type="button" aria-label="이전 결과">
+          <svg viewBox="0 0 24 24" width="20" height="20"><path d="m6 15 6-6 6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <button id="btn-search-down" class="nav-btn" type="button" aria-label="다음 결과">
+          <svg viewBox="0 0 24 24" width="20" height="20"><path d="m6 9 6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+      </div>
+
+      <footer class="chat-footer">
+        <!-- 아티스트 답장 대상 -->
+        <div id="reply-bar" class="reply-bar" hidden>
+          <div class="reply-bar-text">
+            <div class="reply-bar-title"><b class="js-nickname">아티스트</b>의 답장</div>
+            <div id="reply-bar-quote" class="reply-bar-quote"></div>
+          </div>
+          <button id="btn-reply-cancel" class="icon-btn icon-btn-sm" type="button" aria-label="답장 취소">
+            <svg viewBox="0 0 24 24" width="20" height="20"><path d="M6 6l12 12M18 6 6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+          </button>
+        </div>
+
+        <form id="composer" class="composer" autocomplete="off">
+          <button id="btn-attach" class="icon-btn attach-btn" type="button" aria-label="사진 보내기">
+            <svg viewBox="0 0 24 24" width="24" height="24"><rect x="3" y="4" width="18" height="16" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="9" cy="10" r="1.8" fill="currentColor"/><path d="m4 18 5-5 4 4 3-3 4 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>
+          </button>
+          <input id="attach-input" type="file" accept="image/*" hidden>
+          <textarea id="chat-input" rows="1" maxlength="500" aria-label="메시지 입력"></textarea>
+          <button id="btn-send" class="send-btn" type="submit" aria-label="보내기">
+            <svg viewBox="0 0 24 24" width="24" height="24"><path d="M21 3 10.5 13.5M21 3l-6.5 18-4-7.5L3 9.5 21 3Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></svg>
+          </button>
+        </form>
+      </footer>
+    </section>
+
+    <!-- ========== 모달: 비밀번호 ========== -->
+    <div id="login-modal" class="modal" hidden>
+      <form id="login-form" class="modal-card" autocomplete="off">
+        <div class="modal-head">
+          <h2 class="modal-title">비밀번호를 입력하세요.</h2>
+          <button class="icon-btn modal-close" type="button" data-close aria-label="닫기">
+            <svg viewBox="0 0 24 24" width="26" height="26"><path d="M6 6l12 12M18 6 6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+          </button>
+        </div>
+        <input id="login-password" class="field" type="password" placeholder="비밀번호" autocomplete="current-password">
+        <p id="login-error" class="field-error" hidden>비밀번호가 올바르지 않아요.</p>
+        <button id="btn-login" class="primary-btn" type="submit" disabled>로그인</button>
+      </form>
+    </div>
+
+    <!-- ========== 모달: 확인창 / 메뉴 시트 ========== -->
+    <div id="sheet-modal" class="modal modal-sheet" hidden>
+      <div class="sheet" role="dialog" aria-modal="true">
+        <img id="sheet-image" class="sheet-image" alt="보낼 사진 미리보기" hidden>
+        <p id="sheet-text" class="sheet-text"></p>
+        <div id="sheet-actions" class="sheet-actions"></div>
+      </div>
+    </div>
+
+    <!-- ========== 모달: 사진 크게 보기 ========== -->
+    <div id="viewer-modal" class="modal viewer" hidden>
+      <img id="viewer-image" class="viewer-image" alt="사진">
+      <button class="icon-btn viewer-close" type="button" data-close aria-label="닫기">
+        <svg viewBox="0 0 24 24" width="28" height="28"><path d="M6 6l12 12M18 6 6 18" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+      </button>
+    </div>
+
+    <!-- ========== 모달: 설정 (아티스트) ========== -->
+    <div id="settings-modal" class="modal" hidden>
+      <div class="modal-card settings-card">
+        <div class="modal-head">
+          <h2 class="modal-title">설정</h2>
+          <button class="icon-btn modal-close" type="button" data-close aria-label="닫기">
+            <svg viewBox="0 0 24 24" width="26" height="26"><path d="M6 6l12 12M18 6 6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+          </button>
+        </div>
+
+        <div class="set-row">
+          <div class="set-label">닉네임</div>
+          <div class="set-inline">
+            <input id="set-nickname" class="field field-sm" type="text" maxlength="20" placeholder="닉네임">
+            <button id="btn-save-nickname" class="small-btn" type="button">저장</button>
+          </div>
+        </div>
+
+        <div class="set-row">
+          <div class="set-label">상태메시지 <span class="set-hint">프로필 사진 위 말풍선 · 비우면 숨김</span></div>
+          <div class="set-inline">
+            <input id="set-note" class="field field-sm" type="text" maxlength="60" placeholder="예: 오늘도 좋은 하루 🫧">
+            <button id="btn-save-note" class="small-btn" type="button">저장</button>
+          </div>
+        </div>
+
+        <div class="set-row">
+          <div class="set-label">버블 숫자 <span class="set-hint">오늘 기준 · 매일 자정 +1</span></div>
+          <div class="set-inline">
+            <input id="set-bubble" class="field field-sm" type="number" min="0" max="99999" inputmode="numeric">
+            <button id="btn-save-bubble" class="small-btn" type="button">저장</button>
+          </div>
+        </div>
+
+        <div class="set-row">
+          <div class="set-label">프로필 사진</div>
+          <div class="set-inline">
+            <label class="small-btn">사진 선택<input type="file" accept="image/*" data-image="profile" hidden></label>
+            <button class="small-btn ghost" type="button" data-reset="profile">기본값</button>
+          </div>
+        </div>
+
+        <div class="set-row">
+          <div class="set-label">프로필 화면 배경</div>
+          <div class="set-inline">
+            <label class="small-btn">사진 선택<input type="file" accept="image/*" data-image="homeBg" hidden></label>
+            <button class="small-btn ghost" type="button" data-reset="homeBg">기본값</button>
+          </div>
+        </div>
+
+        <div class="set-row">
+          <div class="set-label">채팅 화면 배경</div>
+          <div class="set-inline">
+            <label class="small-btn">사진 선택<input type="file" accept="image/*" data-image="chatBg" hidden></label>
+            <button class="small-btn ghost" type="button" data-reset="chatBg">기본값</button>
+          </div>
+        </div>
+
+        <div class="set-row">
+          <div class="set-label">효과</div>
+          <div class="segmented" role="radiogroup" aria-label="효과">
+            <label><input type="radio" name="effect" value="none"><span>없음</span></label>
+            <label><input type="radio" name="effect" value="snow"><span>눈</span></label>
+            <label><input type="radio" name="effect" value="sakura"><span>벚꽃</span></label>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div id="toast" class="toast" role="status" hidden></div>
+  </div>
+
+  <script src="config.js?v=5"></script>
+  <script src="store.js?v=5"></script>
+  <script src="app.js?v=5"></script>
+</body>
+</html>

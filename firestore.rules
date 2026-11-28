@@ -1,0 +1,54 @@
+rules_version = '2';
+
+// =========================================================
+// Firestore 보안 규칙 (Firebase 콘솔 > Firestore > 규칙 탭에 게시)
+// 아티스트 계정을 새로 만들면 아래 UID 를 Firebase 콘솔 >
+// Authentication > 사용자 탭의 '사용자 UID' 로 바꾼 뒤 다시 게시하세요.
+// =========================================================
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isArtist() {
+      return request.auth != null
+        && request.auth.uid == "4tUQMydYvWVQ6PFHDhvzGSoxuHl2";
+    }
+
+    // 팬이 보낼 수 있는 메시지 ①: 글자 500자 이하
+    function isValidFanText(d) {
+      return d.keys().hasOnly(['sender', 'type', 'text', 'createdAt'])
+        && d.type == 'text'
+        && d.text is string
+        && d.text.size() > 0
+        && d.text.size() <= 500;
+    }
+
+    // 팬이 보낼 수 있는 메시지 ②: JPG 사진 (약 200KB 이하)
+    function isValidFanImage(d) {
+      return d.keys().hasOnly(['sender', 'type', 'image', 'createdAt'])
+        && d.type == 'image'
+        && d.image is string
+        && d.image.size() <= 300000
+        && d.image.matches('^data:image/jpeg;base64,[A-Za-z0-9+/]+=*$');
+    }
+
+    function isValidFanMessage() {
+      let d = request.resource.data;
+      return d.sender == 'fan'
+        && d.createdAt == request.time
+        && (isValidFanText(d) || isValidFanImage(d));
+    }
+
+    // 채팅 메시지: 누구나 읽기 / 팬은 글·사진 쓰기만 / 답장·삭제는 아티스트만
+    match /messages/{messageId} {
+      allow read: if true;
+      allow create: if isArtist() || isValidFanMessage();
+      allow update, delete: if isArtist();
+    }
+
+    // 닉네임, 프로필 사진, 배경, 효과, 버블 숫자: 누구나 읽기 / 아티스트만 바꾸기
+    match /settings/{key} {
+      allow read: if true;
+      allow write: if isArtist();
+    }
+  }
+}
