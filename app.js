@@ -27,6 +27,23 @@
     homeName: "#1d1d1f",
   };
 
+  const DEFAULT_ALPHA = {
+    accent: 100,
+    badge: 100,
+    uiBg: 100,
+    uiText: 100,
+    myBubbleBg: 92,
+    myBubbleText: 100,
+    otherBubbleBg: 100,
+    otherBubbleText: 100,
+    quoteBg: 84,
+    quoteText: 100,
+    chatBg: 100,
+    homeBg: 100,
+    chatName: 100,
+    homeName: 100,
+  };
+
   const THEME_PRESETS = {
     default: {
       theme: { ...DEFAULT_THEME },
@@ -163,12 +180,15 @@
     homeNote: $("#home-note"),
     homeNoteText: $("#home-note-text"),
     setNote: $("#set-note"),
+    setEmptyText: $("#set-empty-text"),
     setNickname: $("#set-nickname"),
     setBubble: $("#set-bubble"),
     setFontSize: $("#set-font-size"),
     valFontSize: $("#val-font-size"),
     setUiScale: $("#set-ui-scale"),
     valUiScale: $("#val-ui-scale"),
+    setHomeProfileScale: $("#set-home-profile-scale"),
+    valHomeProfileScale: $("#val-home-profile-scale"),
     setHomeNameScale: $("#set-home-name-scale"),
     valHomeNameScale: $("#val-home-name-scale"),
     metaThemeColor: $("#meta-theme-color"),
@@ -333,6 +353,17 @@
     return out;
   }
 
+  function getThemeAlpha(override) {
+    const saved = (mainSettings().themeAlpha && typeof mainSettings().themeAlpha === "object") ? mainSettings().themeAlpha : {};
+    const merged = { ...DEFAULT_ALPHA, ...saved, ...(override || {}) };
+    const out = {};
+    for (const k of Object.keys(DEFAULT_ALPHA)) {
+      const n = Number(merged[k]);
+      out[k] = Number.isFinite(n) ? clamp(Math.round(n), 0, 100) : DEFAULT_ALPHA[k];
+    }
+    return out;
+  }
+
   function getFontSize(override) {
     const raw = override != null ? override : mainSettings().fontSize;
     const n = Number(raw);
@@ -345,6 +376,12 @@
     return Number.isFinite(n) ? clamp(n, 70, 115) : 100;
   }
 
+  function getHomeProfileScale(override) {
+    const raw = override != null ? override : mainSettings().homeProfileScale;
+    const n = Number(raw);
+    return Number.isFinite(n) ? clamp(n, 40, 130) : 100;
+  }
+
   function getHomeNameScale(override) {
     const raw = override != null ? override : mainSettings().homeNameScale;
     const n = Number(raw);
@@ -355,6 +392,10 @@
     const r = state.remote;
     switch (key) {
       case "nickname": return mainSettings().nickname || config.nickname || "아티스트";
+      case "emptyText": {
+        const t = mainSettings().emptyText;
+        return typeof t === "string" && t.trim() ? t.trim() : "아직 메시지가 없어요.\n첫 메시지를 보내 보세요 🫧";
+      }
       case "effect": return mainSettings().effect || "none";
       case "note": return (r.note && typeof r.note.text === "string" && r.note.text.trim()) || "";
       case "profile": return imageOf(r.profile) || config.profileImage || "assets/profile.svg";
@@ -367,9 +408,14 @@
   function applyAppearance(draft) {
     const root = document.documentElement.style;
     const theme = getTheme(draft && draft.theme);
+    const alpha = getThemeAlpha(draft && draft.themeAlpha);
+    const a = (k) => +(alpha[k] / 100).toFixed(3);
     const fontSize = getFontSize(draft && draft.fontSize);
     const uiScale = getUiScale(draft && draft.uiScale);
+    const homeProfileScale = getHomeProfileScale(draft && draft.homeProfileScale);
     const homeNameScale = getHomeNameScale(draft && draft.homeNameScale);
+    const profileRatio = homeProfileScale / 100;
+    const homeUiRatio = clamp(0.45 + 0.55 * profileRatio, 0.65, 1.3);
     const darkUi = isDarkHex(theme.uiBg);
     const darkHome = isDarkHex(theme.homeBg);
     const darkQuote = isDarkHex(theme.quoteBg);
@@ -377,48 +423,50 @@
     root.setProperty("--ui-scale", String(uiScale / 100));
     root.setProperty("--chat-font-size", `${fontSize}px`);
     root.setProperty("--font-scale", (fontSize / 17).toFixed(4));
+    root.setProperty("--home-profile-scale", String(profileRatio));
+    root.setProperty("--home-ui-scale", homeUiRatio.toFixed(4));
     root.setProperty("--home-name-scale", String(homeNameScale / 100));
-    root.setProperty("--home-name-color", theme.homeName);
+    root.setProperty("--home-name-color", rgba(theme.homeName, a("homeName")));
     root.setProperty(
       "--home-name-shadow",
       isDarkHex(theme.homeName) ? "0 1px 8px rgba(255, 255, 255, .65)" : "0 1px 10px rgba(0, 0, 0, .48)"
     );
-    root.setProperty("--chat-name-color", theme.chatName);
+    root.setProperty("--chat-name-color", rgba(theme.chatName, a("chatName")));
     root.setProperty(
       "--chat-name-shadow",
       isDarkHex(theme.chatName) ? "0 1px 4px rgba(255, 255, 255, .55)" : "0 1px 3px rgba(0, 0, 0, .4)"
     );
 
-    root.setProperty("--accent", theme.accent);
-    root.setProperty("--my-bubble-bg", rgba(theme.myBubbleBg, 0.92));
-    root.setProperty("--my-bubble-text", theme.myBubbleText);
-    root.setProperty("--other-bubble-bg", theme.otherBubbleBg);
-    root.setProperty("--other-bubble-text", theme.otherBubbleText);
-    root.setProperty("--quote-bg", rgba(theme.quoteBg, 0.84));
+    root.setProperty("--accent", rgba(theme.accent, a("accent")));
+    root.setProperty("--my-bubble-bg", rgba(theme.myBubbleBg, a("myBubbleBg")));
+    root.setProperty("--my-bubble-text", rgba(theme.myBubbleText, a("myBubbleText")));
+    root.setProperty("--other-bubble-bg", rgba(theme.otherBubbleBg, a("otherBubbleBg")));
+    root.setProperty("--other-bubble-text", rgba(theme.otherBubbleText, a("otherBubbleText")));
+    root.setProperty("--quote-bg", rgba(theme.quoteBg, a("quoteBg")));
     root.setProperty("--quote-title", darkQuote ? "#f2f4f8" : "#222222");
-    root.setProperty("--quote-text", theme.quoteText);
+    root.setProperty("--quote-text", rgba(theme.quoteText, a("quoteText")));
 
-    root.setProperty("--ui-bg", theme.uiBg);
-    root.setProperty("--ui-text", theme.uiText);
-    root.setProperty("--ui-footer-bg", rgba(darkUi ? shadeHex(theme.uiBg, 6) : shadeHex(theme.uiBg, -4), 0.97));
-    root.setProperty("--ui-input-bg", darkUi ? shadeHex(theme.uiBg, 10) : theme.uiBg);
-    root.setProperty("--ui-input-border", darkUi ? shadeHex(theme.uiBg, 18) : shadeHex(theme.uiBg, -12));
-    root.setProperty("--ui-search-bg", darkUi ? shadeHex(theme.uiBg, 12) : shadeHex(theme.uiBg, -6));
+    root.setProperty("--ui-bg", rgba(theme.uiBg, a("uiBg")));
+    root.setProperty("--ui-text", rgba(theme.uiText, a("uiText")));
+    root.setProperty("--ui-footer-bg", rgba(darkUi ? shadeHex(theme.uiBg, 6) : shadeHex(theme.uiBg, -4), +(a("uiBg") * 0.97).toFixed(3)));
+    root.setProperty("--ui-input-bg", rgba(darkUi ? shadeHex(theme.uiBg, 10) : theme.uiBg, Math.max(0.25, a("uiBg"))));
+    root.setProperty("--ui-input-border", rgba(darkUi ? shadeHex(theme.uiBg, 18) : shadeHex(theme.uiBg, -12), Math.max(0.3, a("uiBg"))));
+    root.setProperty("--ui-search-bg", rgba(darkUi ? shadeHex(theme.uiBg, 12) : shadeHex(theme.uiBg, -6), Math.max(0.35, a("uiBg"))));
     root.setProperty("--ui-muted", darkUi ? "#9aa0b0" : "#8b8f98");
 
-    root.setProperty("--chat-bg-1", shadeHex(theme.chatBg, 12));
-    root.setProperty("--chat-bg-2", theme.chatBg);
-    root.setProperty("--chat-bg-3", shadeHex(theme.chatBg, -22));
+    root.setProperty("--chat-bg-1", rgba(shadeHex(theme.chatBg, 12), a("chatBg")));
+    root.setProperty("--chat-bg-2", rgba(theme.chatBg, a("chatBg")));
+    root.setProperty("--chat-bg-3", rgba(shadeHex(theme.chatBg, -22), a("chatBg")));
 
-    root.setProperty("--home-bg-1", shadeHex(theme.homeBg, 14));
-    root.setProperty("--home-bg-2", theme.homeBg);
-    root.setProperty("--home-bg-3", shadeHex(theme.homeBg, -12));
-    root.setProperty("--home-glow-1", rgba(shadeHex(theme.homeBg, darkHome ? 24 : 38), darkHome ? 0.25 : 0.72));
-    root.setProperty("--home-glow-2", rgba(shadeHex(theme.badge, darkHome ? -10 : 55), darkHome ? 0.22 : 0.45));
-    root.setProperty("--home-glow-3", rgba(shadeHex(theme.accent, darkHome ? 5 : 65), darkHome ? 0.22 : 0.35));
+    root.setProperty("--home-bg-1", rgba(shadeHex(theme.homeBg, 14), a("homeBg")));
+    root.setProperty("--home-bg-2", rgba(theme.homeBg, a("homeBg")));
+    root.setProperty("--home-bg-3", rgba(shadeHex(theme.homeBg, -12), a("homeBg")));
+    root.setProperty("--home-glow-1", rgba(shadeHex(theme.homeBg, darkHome ? 24 : 38), +((darkHome ? 0.25 : 0.72) * a("homeBg")).toFixed(3)));
+    root.setProperty("--home-glow-2", rgba(shadeHex(theme.badge, darkHome ? -10 : 55), +((darkHome ? 0.22 : 0.45) * a("homeBg")).toFixed(3)));
+    root.setProperty("--home-glow-3", rgba(shadeHex(theme.accent, darkHome ? 5 : 65), +((darkHome ? 0.22 : 0.35) * a("homeBg")).toFixed(3)));
 
-    root.setProperty("--badge-1", shadeHex(theme.badge, 14));
-    root.setProperty("--badge-2", shadeHex(theme.badge, -14));
+    root.setProperty("--badge-1", rgba(shadeHex(theme.badge, 14), a("badge")));
+    root.setProperty("--badge-2", rgba(shadeHex(theme.badge, -14), a("badge")));
     root.setProperty("--heart-1", shadeHex(theme.badge, 62));
     root.setProperty("--heart-2", shadeHex(theme.badge, 28));
     root.setProperty("--heart-3", theme.badge);
@@ -601,7 +649,7 @@
       return;
     }
     if (!state.messages.length) {
-      box.appendChild(make("p", "empty-state", "아직 메시지가 없어요.\n첫 메시지를 보내 보세요 🫧"));
+      box.appendChild(make("p", "empty-state", setting("emptyText")));
       return;
     }
 
@@ -1359,6 +1407,8 @@
     const svCtx = svCanvas ? svCanvas.getContext("2d") : null;
     const svThumb = $("#palette-sv-thumb");
     const hueSlider = $("#palette-hue");
+    const alphaSlider = $("#palette-alpha");
+    const alphaVal = $("#val-palette-alpha");
     const hexInput = $("#palette-hex");
     const nativeInput = $("#palette-native");
     const previewDot = $("#palette-preview");
@@ -1403,16 +1453,28 @@
       svCtx.fillRect(0, 0, cw, ch);
     }
 
+    function currentAlphaMap() {
+      return state.previewDraft ? state.previewDraft.themeAlpha : getThemeAlpha();
+    }
+
     function renderIndicator(hex) {
+      const alphaMap = currentAlphaMap();
+      const pct = clamp(Number(alphaMap[activeKey] ?? DEFAULT_ALPHA[activeKey] ?? 100), 0, 100);
+      const rgbaStr = rgba(hex, +(pct / 100).toFixed(3));
       if (svThumb) {
         svThumb.style.left = `${(hsv.s * 100).toFixed(2)}%`;
         svThumb.style.top = `${((1 - hsv.v) * 100).toFixed(2)}%`;
         svThumb.style.background = hex;
       }
       if (hueSlider) hueSlider.value = String(Math.round(hsv.h));
+      if (alphaSlider) {
+        alphaSlider.value = String(pct);
+        alphaSlider.style.background = `linear-gradient(90deg, ${rgba(hex, 0)} 0%, ${rgba(hex, 1)} 100%)`;
+      }
+      if (alphaVal) alphaVal.textContent = `${pct}%`;
       if (hexInput && document.activeElement !== hexInput) hexInput.value = hex.toUpperCase();
       if (nativeInput) nativeInput.value = hex;
-      if (previewDot) previewDot.style.background = hex;
+      if (previewDot) previewDot.style.background = rgbaStr;
       if (targetLabel) targetLabel.textContent = TARGET_LABELS[activeKey] || activeKey;
       if (swatchBox) {
         swatchBox.querySelectorAll(".palette-swatch").forEach((b) => {
@@ -1452,11 +1514,15 @@
     }
 
     function syncTargetDots(theme) {
+      const alphaMap = currentAlphaMap();
       $$(".color-target-btn").forEach((btn) => {
         const k = btn.dataset.target;
         btn.classList.toggle("is-active", k === activeKey);
         const dot = btn.querySelector(".target-dot");
-        if (dot && theme[k]) dot.style.background = theme[k];
+        if (dot && theme[k]) {
+          const pct = clamp(Number(alphaMap[k] ?? DEFAULT_ALPHA[k] ?? 100), 0, 100);
+          dot.style.background = rgba(theme[k], +(pct / 100).toFixed(3));
+        }
       });
     }
 
@@ -1506,6 +1572,15 @@
           drawSV();
           const hex = hsvToHex(hsv.h, hsv.s, hsv.v);
           commitColor(hex);
+        });
+      }
+      if (alphaSlider) {
+        alphaSlider.addEventListener("input", () => {
+          const draft = ensureDraft();
+          draft.themeAlpha[activeKey] = clamp(Math.round(Number(alphaSlider.value)), 0, 100);
+          syncTargetDots(draft.theme);
+          renderIndicator(draft.theme[activeKey]);
+          applyAppearance(draft);
         });
       }
       if (hexInput) {
@@ -1560,12 +1635,22 @@
     let renderedDataUrl = "";
     let publishing = false;
 
+    const cleanToken = (raw) =>
+      String(raw || "")
+        .trim()
+        .replace(/^["']|["']$/g, "")
+        .replace(/^(?:Bearer|token)\s+/i, "")
+        .replace(/\s+/g, "");
+
     const getToken = () => {
-      try { return (localStorage.getItem(GH_TOKEN_KEY) || "").trim(); } catch (e) { return ""; }
+      const typed = tokenInput ? cleanToken(tokenInput.value) : "";
+      if (typed) return typed;
+      try { return cleanToken(localStorage.getItem(GH_TOKEN_KEY)); } catch (e) { return ""; }
     };
     const setToken = (tok) => {
+      const cleaned = cleanToken(tok);
       try {
-        if (tok) localStorage.setItem(GH_TOKEN_KEY, tok);
+        if (cleaned) localStorage.setItem(GH_TOKEN_KEY, cleaned);
         else localStorage.removeItem(GH_TOKEN_KEY);
       } catch (e) {}
       syncTokenStatus();
@@ -1610,11 +1695,6 @@
         .replace(/>/g, "&gt;");
     }
 
-    function currentStyle() {
-      const checked = document.querySelector('input[name="ogStyle"]:checked');
-      return checked ? checked.value : "cover";
-    }
-
     function drawCover(ctx, img, w, h) {
       const scale = Math.max(w / img.naturalWidth, h / img.naturalHeight);
       const dw = img.naturalWidth * scale;
@@ -1622,102 +1702,16 @@
       ctx.drawImage(img, (w - dw) / 2, (h - dh) / 2, dw, dh);
     }
 
-    function roundRect(ctx, x, y, w, h, r) {
-      ctx.beginPath();
-      ctx.moveTo(x + r, y);
-      ctx.arcTo(x + w, y, x + w, y + h, r);
-      ctx.arcTo(x + w, y + h, x, y + h, r);
-      ctx.arcTo(x, y + h, x, y, r);
-      ctx.arcTo(x, y, x + w, y, r);
-      ctx.closePath();
-    }
-
-    function renderCanvas(img, style) {
+    function renderCanvas(img) {
       const W = 1200;
       const H = 630;
       const canvas = document.createElement("canvas");
       canvas.width = W;
       canvas.height = H;
       const ctx = canvas.getContext("2d");
-
-      if (style === "card") {
-        const theme = getTheme(state.previewDraft && state.previewDraft.theme);
-        ctx.save();
-        ctx.filter = "blur(26px) brightness(0.92)";
-        drawCover(ctx, img, W + 80, H + 80);
-        ctx.restore();
-
-        ctx.fillStyle = "rgba(255, 255, 255, 0.25)";
-        ctx.fillRect(0, 0, W, H);
-
-        // 중앙 반투명 버블 카드
-        ctx.save();
-        ctx.shadowColor = "rgba(20, 20, 45, 0.2)";
-        ctx.shadowBlur = 40;
-        ctx.shadowOffsetY = 12;
-        roundRect(ctx, 210, 86, 780, 458, 46);
-        ctx.fillStyle = "rgba(255, 255, 255, 0.9)";
-        ctx.fill();
-        ctx.restore();
-
-        // 원형 프로필 사진
-        const cx = 600, cy = 248, r = 112;
-        ctx.save();
-        ctx.beginPath();
-        ctx.arc(cx, cy, r, 0, Math.PI * 2);
-        ctx.clip();
-        const scale = Math.max((r * 2) / img.naturalWidth, (r * 2) / img.naturalHeight);
-        const dw = img.naturalWidth * scale;
-        const dh = img.naturalHeight * scale;
-        ctx.drawImage(img, cx - dw / 2, cy - dh / 2, dw, dh);
-        ctx.restore();
-
-        ctx.save();
-        ctx.beginPath();
-        ctx.arc(cx, cy, r, 0, Math.PI * 2);
-        ctx.lineWidth = 6;
-        ctx.strokeStyle = "#ffffff";
-        ctx.stroke();
-        ctx.restore();
-
-        // ARTIST 배지 + 닉네임
-        const nick = setting("nickname");
-        ctx.font = '700 22px "Pretendard Variable", "Malgun Gothic", sans-serif';
-        const badgeW = 104, badgeH = 38;
-        ctx.font = '700 40px "Pretendard Variable", "Malgun Gothic", sans-serif';
-        const nickW = ctx.measureText(nick).width;
-        const rowW = badgeW + 16 + nickW;
-        const startX = (W - rowW) / 2;
-
-        const badgeGrad = ctx.createLinearGradient(startX, 396, startX + badgeW, 396);
-        badgeGrad.addColorStop(0, shadeHex(theme.badge, 14));
-        badgeGrad.addColorStop(1, shadeHex(theme.badge, -14));
-        roundRect(ctx, startX, 396, badgeW, badgeH, 19);
-        ctx.fillStyle = badgeGrad;
-        ctx.fill();
-
-        ctx.fillStyle = "#ffffff";
-        ctx.font = '700 20px "Pretendard Variable", sans-serif';
-        ctx.textAlign = "center";
-        ctx.textBaseline = "middle";
-        ctx.fillText("ARTIST", startX + badgeW / 2, 396 + badgeH / 2 + 1);
-
-        ctx.fillStyle = "#1d1d1f";
-        ctx.font = '700 38px "Pretendard Variable", "Malgun Gothic", sans-serif';
-        ctx.textAlign = "left";
-        ctx.fillText(nick, startX + badgeW + 16, 396 + badgeH / 2 + 1);
-
-        // bubble 라벨
-        ctx.fillStyle = theme.accent;
-        ctx.font = 'italic 700 30px Georgia, "Times New Roman", serif';
-        ctx.textAlign = "center";
-        ctx.fillText(config.bubbleLabel || "bubble", W / 2, 482);
-      } else {
-        ctx.fillStyle = "#ffffff";
-        ctx.fillRect(0, 0, W, H);
-        drawCover(ctx, img, W, H);
-      }
-
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(0, 0, W, H);
+      drawCover(ctx, img, W, H);
       return canvas.toDataURL("image/jpeg", 0.9);
     }
 
@@ -1727,7 +1721,7 @@
       if (previewTitle) previewTitle.textContent = title;
       if (previewDesc) previewDesc.textContent = desc;
       if (sourceImg) {
-        renderedDataUrl = renderCanvas(sourceImg, currentStyle());
+        renderedDataUrl = renderCanvas(sourceImg);
         if (previewImg) {
           previewImg.src = renderedDataUrl;
           previewImg.hidden = false;
@@ -1760,6 +1754,7 @@
     }
 
     async function ghRequest(path, token, opts = {}) {
+      const cleaned = cleanToken(token);
       const { owner, repo, branch } = getGithubRepo();
       const url = `https://api.github.com/repos/${owner}/${repo}/contents/${path}` +
         (opts.method && opts.method !== "GET" ? "" : `?ref=${encodeURIComponent(branch)}`);
@@ -1767,19 +1762,47 @@
         ...opts,
         headers: {
           Accept: "application/vnd.github+json",
-          Authorization: `Bearer ${token}`,
+          "X-GitHub-Api-Version": "2022-11-28",
+          Authorization: `Bearer ${cleaned}`,
           ...(opts.body ? { "Content-Type": "application/json" } : {}),
         },
       });
       if (res.status === 404 && (!opts.method || opts.method === "GET")) return null;
       const json = await res.json().catch(() => ({}));
       if (!res.ok) {
-        if (res.status === 401 || res.status === 403) {
-          throw new Error("GitHub 토큰이 올바르지 않거나 Contents 쓰기 권한이 없어요.");
+        if (res.status === 401) {
+          throw new Error("토큰이 올바르지 않거나 만료됐어요 (401). github_pat_ 전체를 다시 복사해 연결해 주세요.");
+        }
+        if (res.status === 403) {
+          throw new Error(`권한 부족 (403): GitHub 토큰에서 ${repo} 저장소의 Contents 권한을 'Read and write'로 켜주세요.`);
         }
         throw new Error(json.message || `GitHub 오류 (${res.status})`);
       }
       return json;
+    }
+
+    async function verifyToken(rawTok) {
+      const cleaned = cleanToken(rawTok);
+      if (!cleaned) throw new Error("토큰을 붙여넣어 주세요.");
+      const { owner, repo } = getGithubRepo();
+      const res = await fetch(`https://api.github.com/repos/${owner}/${repo}`, {
+        headers: {
+          Accept: "application/vnd.github+json",
+          "X-GitHub-Api-Version": "2022-11-28",
+          Authorization: `Bearer ${cleaned}`,
+        },
+      });
+      const json = await res.json().catch(() => ({}));
+      if (res.status === 401) {
+        throw new Error("토큰이 유효하지 않아요 (401). github_pat_ 전체를 다시 복사해 붙여넣어 주세요.");
+      }
+      if (!res.ok) {
+        throw new Error(json.message || `GitHub 연결 확인 실패 (${res.status})`);
+      }
+      if (json.permissions && json.permissions.push === false) {
+        throw new Error(`토큰은 맞지만 ${repo} 의 'Contents → Read and write' 쓰기 권한이 꺼져 있어요!`);
+      }
+      return cleaned;
     }
 
     async function publishToGithub() {
@@ -1902,11 +1925,14 @@
           fileInput.value = "";
           if (!file) return;
           try {
-            const isCard = currentStyle() === "card";
-            const cropped = await ImageCropper.open(file, isCard
-              ? { title: "버블 카드 사진 크기·위치 조정", shape: "circle", aspect: 1, outW: 600, outH: 600, maxChars: 900000 }
-              : { title: "공유 사진 크기·위치 조정", shape: "rect", aspect: 1200 / 630, outW: 1200, outH: 630, maxChars: 1200000 }
-            );
+            const cropped = await ImageCropper.open(file, {
+              title: "공유 사진 크기·위치 조정",
+              shape: "rect",
+              aspect: 1200 / 630,
+              outW: 1200,
+              outH: 630,
+              maxChars: 1200000,
+            });
             if (!cropped) return;
             sourceImg = await new Promise((resolve, reject) => {
               const i = new Image();
@@ -1921,21 +1947,29 @@
           }
         });
       }
-      $$('input[name="ogStyle"]').forEach((r) => {
-        r.addEventListener("change", () => { if (sourceImg) updatePreview(); });
-      });
       if (titleInput) titleInput.addEventListener("input", updatePreview);
       if (descInput) descInput.addEventListener("input", updatePreview);
       if (publishBtn) publishBtn.addEventListener("click", publishToGithub);
       if (downloadBtn) downloadBtn.addEventListener("click", downloadImage);
 
-      $("#btn-save-gh-token")?.addEventListener("click", () => {
-        const tok = (tokenInput && tokenInput.value.trim()) || "";
-        if (!tok) return toast("토큰을 붙여넣어 주세요.");
-        setToken(tok);
-        if (tokenInput) tokenInput.value = "";
-        if (tokenBox) tokenBox.open = false;
-        toast("GitHub 자동 반영이 연결됐어요 ✓");
+      const saveTokBtn = $("#btn-save-gh-token");
+      saveTokBtn?.addEventListener("click", async () => {
+        const raw = (tokenInput && tokenInput.value) || "";
+        if (!cleanToken(raw)) return toast("토큰을 붙여넣어 주세요.");
+        saveTokBtn.disabled = true;
+        saveTokBtn.textContent = "확인 중…";
+        try {
+          const valid = await verifyToken(raw);
+          setToken(valid);
+          if (tokenInput) tokenInput.value = "";
+          if (tokenBox) tokenBox.open = false;
+          toast("GitHub 자동 반영이 연결됐어요 ✓ (쓰기 권한 확인됨!)", 3200);
+        } catch (err) {
+          toast(err.message || "토큰 확인에 실패했어요.", 4500);
+        } finally {
+          saveTokBtn.disabled = false;
+          saveTokBtn.textContent = "연결";
+        }
       });
       $("#btn-clear-gh-token")?.addEventListener("click", () => {
         setToken("");
@@ -2684,12 +2718,14 @@
   })();
 
   /* ---------------- 설정 (아티스트) ---------------- */
-  function syncSettingsUI(theme, fontSize, uiScale, homeNameScale, effect) {
+  function syncSettingsUI(theme, fontSize, uiScale, homeProfileScale, homeNameScale, effect) {
     $$('input[name="effect"]').forEach((r) => { r.checked = r.value === effect; });
     el.setFontSize.value = String(fontSize);
     el.valFontSize.textContent = `${fontSize}px`;
     el.setUiScale.value = String(uiScale);
     el.valUiScale.textContent = `${uiScale}%`;
+    if (el.setHomeProfileScale) el.setHomeProfileScale.value = String(homeProfileScale);
+    if (el.valHomeProfileScale) el.valHomeProfileScale.textContent = `${homeProfileScale}%`;
     if (el.setHomeNameScale) el.setHomeNameScale.value = String(homeNameScale);
     if (el.valHomeNameScale) el.valHomeNameScale.textContent = `${homeNameScale}%`;
     Palette.sync(theme);
@@ -2701,8 +2737,10 @@
     if (!state.previewDraft) {
       state.previewDraft = {
         theme: getTheme(),
+        themeAlpha: getThemeAlpha(),
         fontSize: getFontSize(),
         uiScale: getUiScale(),
+        homeProfileScale: getHomeProfileScale(),
         homeNameScale: getHomeNameScale(),
         effect: setting("effect"),
       };
@@ -2714,6 +2752,7 @@
     closeMenu();
     state.previewDraft = null;
     el.setNote.value = setting("note");
+    if (el.setEmptyText) el.setEmptyText.value = (mainSettings().emptyText || "").trim();
     el.setNickname.value = setting("nickname");
     el.setBubble.value = bubbleCount();
     const pwErr = $("#pw-change-error");
@@ -2722,7 +2761,7 @@
       const inp = $(s);
       if (inp) inp.value = "";
     });
-    syncSettingsUI(getTheme(), getFontSize(), getUiScale(), getHomeNameScale(), setting("effect"));
+    syncSettingsUI(getTheme(), getFontSize(), getUiScale(), getHomeProfileScale(), getHomeNameScale(), setting("effect"));
     openModal(el.settingsModal);
     if (focusField) focusField.focus();
   }
@@ -2858,6 +2897,10 @@
     });
 
     // 설정 - 기본
+    $("#btn-save-empty-text")?.addEventListener("click", () => {
+      const emptyText = (el.setEmptyText && el.setEmptyText.value.trim().slice(0, 120)) || "";
+      save("main", { ...mainSettings(), emptyText }, emptyText ? "빈 채팅방 문구를 바꿨어요" : "기본 문구로 되돌렸어요");
+    });
     $("#btn-save-nickname").addEventListener("click", () => {
       const nickname = el.setNickname.value.trim();
       if (!nickname) return toast("닉네임을 입력해 주세요.");
@@ -2888,6 +2931,12 @@
       el.valUiScale.textContent = `${draft.uiScale}%`;
       applyAppearance(draft);
     });
+    el.setHomeProfileScale?.addEventListener("input", () => {
+      const draft = ensureDraft();
+      draft.homeProfileScale = Number(el.setHomeProfileScale.value);
+      el.valHomeProfileScale.textContent = `${draft.homeProfileScale}%`;
+      applyAppearance(draft);
+    });
     el.setHomeNameScale?.addEventListener("input", () => {
       const draft = ensureDraft();
       draft.homeNameScale = Number(el.setHomeNameScale.value);
@@ -2897,25 +2946,29 @@
     $("#btn-save-size").addEventListener("click", async () => {
       const fontSize = getFontSize(el.setFontSize.value);
       const uiScale = getUiScale(el.setUiScale.value);
+      const homeProfileScale = getHomeProfileScale(el.setHomeProfileScale && el.setHomeProfileScale.value);
       const homeNameScale = getHomeNameScale(el.setHomeNameScale && el.setHomeNameScale.value);
-      const ok = await save("main", { ...mainSettings(), fontSize, uiScale, homeNameScale }, "글씨·전체 크기를 저장했어요");
+      const ok = await save("main", { ...mainSettings(), fontSize, uiScale, homeProfileScale, homeNameScale }, "글씨·전체 크기를 저장했어요");
       if (ok && state.previewDraft) {
         state.previewDraft.fontSize = fontSize;
         state.previewDraft.uiScale = uiScale;
+        state.previewDraft.homeProfileScale = homeProfileScale;
         state.previewDraft.homeNameScale = homeNameScale;
       }
     });
     $("#btn-reset-size").addEventListener("click", async () => {
-      const ok = await save("main", { ...mainSettings(), fontSize: 17, uiScale: 100, homeNameScale: 100 }, "크기를 기본값으로 바꿨어요");
+      const ok = await save("main", { ...mainSettings(), fontSize: 17, uiScale: 100, homeProfileScale: 100, homeNameScale: 100 }, "크기를 기본값으로 바꿨어요");
       if (ok) {
         if (state.previewDraft) {
           state.previewDraft.fontSize = 17;
           state.previewDraft.uiScale = 100;
+          state.previewDraft.homeProfileScale = 100;
           state.previewDraft.homeNameScale = 100;
         }
         syncSettingsUI(
           state.previewDraft ? state.previewDraft.theme : getTheme(),
           17,
+          100,
           100,
           100,
           (state.previewDraft && state.previewDraft.effect) || setting("effect")
@@ -2980,8 +3033,9 @@
         if (!preset) return;
         const draft = ensureDraft();
         draft.theme = { ...preset.theme };
+        draft.themeAlpha = { ...DEFAULT_ALPHA };
         draft.effect = preset.effect;
-        syncSettingsUI(draft.theme, draft.fontSize, draft.uiScale, draft.homeNameScale, draft.effect);
+        syncSettingsUI(draft.theme, draft.fontSize, draft.uiScale, draft.homeProfileScale, draft.homeNameScale, draft.effect);
         applyAppearance(draft);
         Effects.set(draft.effect);
         toast("미리보기 적용됨 · '색상 저장'을 누르면 반영돼요");
@@ -2989,21 +3043,26 @@
     });
     $("#btn-save-theme").addEventListener("click", async () => {
       const theme = getTheme(state.previewDraft && state.previewDraft.theme);
+      const themeAlpha = getThemeAlpha(state.previewDraft && state.previewDraft.themeAlpha);
       const checkedEffect = document.querySelector('input[name="effect"]:checked');
       const effect = checkedEffect ? checkedEffect.value : setting("effect");
-      const ok = await save("main", { ...mainSettings(), theme, effect }, "색상과 테마를 저장했어요");
+      const ok = await save("main", { ...mainSettings(), theme, themeAlpha, effect }, "색상과 투명도를 저장했어요");
       if (ok) {
         state.previewDraft = null;
       }
     });
     $("#btn-reset-theme").addEventListener("click", async () => {
-      const ok = await save("main", { ...mainSettings(), theme: { ...DEFAULT_THEME } }, "색상을 기본값으로 바꿨어요");
+      const ok = await save("main", { ...mainSettings(), theme: { ...DEFAULT_THEME }, themeAlpha: { ...DEFAULT_ALPHA } }, "색상과 투명도를 기본값으로 바꿨어요");
       if (ok) {
-        if (state.previewDraft) state.previewDraft.theme = { ...DEFAULT_THEME };
+        if (state.previewDraft) {
+          state.previewDraft.theme = { ...DEFAULT_THEME };
+          state.previewDraft.themeAlpha = { ...DEFAULT_ALPHA };
+        }
         syncSettingsUI(
           { ...DEFAULT_THEME },
           state.previewDraft ? state.previewDraft.fontSize : getFontSize(),
           state.previewDraft ? state.previewDraft.uiScale : getUiScale(),
+          state.previewDraft ? state.previewDraft.homeProfileScale : getHomeProfileScale(),
           state.previewDraft ? state.previewDraft.homeNameScale : getHomeNameScale(),
           (state.previewDraft && state.previewDraft.effect) || setting("effect")
         );

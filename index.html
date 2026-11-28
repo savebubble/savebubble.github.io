@@ -26,7 +26,7 @@
   <link rel="preconnect" href="https://firestore.googleapis.com" crossorigin>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
   <!-- 파일을 고친 뒤 ?v= 숫자를 올리면 방문자 브라우저가 새 파일을 받아요 -->
-  <link rel="stylesheet" href="style.css?v=13">
+  <link rel="stylesheet" href="style.css?v=16">
 </head>
 <body class="is-fan is-booting">
   <!-- 버블 하트 아이콘 (여러 곳에서 재사용) -->
@@ -231,6 +231,14 @@
         </div>
 
         <div class="set-row">
+          <div class="set-label">빈 채팅방 문구 <span class="set-hint">메시지가 없을 때 표시 · 줄바꿈 가능</span></div>
+          <div class="set-inline set-inline-top">
+            <textarea id="set-empty-text" class="field field-area" rows="2" maxlength="120" placeholder="아직 메시지가 없어요.&#10;첫 메시지를 보내 보세요 🫧"></textarea>
+            <button id="btn-save-empty-text" class="small-btn" type="button">저장</button>
+          </div>
+        </div>
+
+        <div class="set-row">
           <div class="set-label">버블 숫자 <span class="set-hint">오늘 기준 · 매일 자정 +1</span></div>
           <div class="set-inline">
             <input id="set-bubble" class="field field-sm" type="number" min="0" max="99999" inputmode="numeric">
@@ -292,7 +300,14 @@
             </div>
             <div class="range-item">
               <div class="range-head">
-                <span>프로필 이름 크기 (ARTIST · 닉네임)</span>
+                <span>프로필 크기 (사진 · ARTIST · 닉네임)</span>
+                <strong id="val-home-profile-scale" class="range-val">100%</strong>
+              </div>
+              <input id="set-home-profile-scale" class="range-slider" type="range" min="40" max="130" step="5" value="100">
+            </div>
+            <div class="range-item">
+              <div class="range-head">
+                <span>프로필 이름 크기 (미세 조절)</span>
                 <strong id="val-home-name-scale" class="range-val">100%</strong>
               </div>
               <input id="set-home-name-scale" class="range-slider" type="range" min="60" max="160" step="5" value="100">
@@ -361,6 +376,16 @@
 
             <div class="palette-hue-wrap">
               <input id="palette-hue" class="palette-hue" type="range" min="0" max="359" step="1" value="215" aria-label="색상 스펙트럼">
+            </div>
+
+            <div class="palette-alpha-box">
+              <div class="palette-alpha-head">
+                <span>불투명도 (투명 조절)</span>
+                <strong id="val-palette-alpha" class="range-val">100%</strong>
+              </div>
+              <div id="palette-alpha-track" class="palette-alpha-track">
+                <input id="palette-alpha" class="palette-alpha" type="range" min="0" max="100" step="1" value="100" aria-label="투명도 조절">
+              </div>
             </div>
 
             <div id="palette-swatches" class="palette-swatches" aria-label="추천 색상 팔레트"></div>
@@ -467,10 +492,7 @@
 
           <div class="set-inline set-actions">
             <label class="small-btn">사진 선택<input id="set-og-file" type="file" accept="image/*" hidden></label>
-            <div class="segmented segmented-sm" role="radiogroup" aria-label="공유 사진 스타일">
-              <label><input type="radio" name="ogStyle" value="cover" checked><span>꽉 채우기</span></label>
-              <label><input type="radio" name="ogStyle" value="card"><span>버블 카드</span></label>
-            </div>
+            <span class="set-hint">선택하면 크기·위치를 바로 조정할 수 있어요</span>
           </div>
 
           <div class="share-fields">
@@ -498,8 +520,10 @@
               <button id="btn-clear-gh-token" class="small-btn ghost" type="button">해제</button>
             </div>
             <div class="gh-token-links">
-              <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">GitHub 토큰 만들기 ↗</a>
-              <span>· 권한: 이 저장소만 선택 → Contents (Read and write)</span>
+              <a href="https://github.com/settings/personal-access-tokens" target="_blank" rel="noopener">내 토큰 권한 확인·수정 ↗</a>
+              <span> · </span>
+              <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">새 토큰 만들기 ↗</a><br>
+              <span>필수 설정: <b>savebubble.github.io</b> 선택 → <b>Contents: Read and write</b></span>
             </div>
           </details>
         </div>
@@ -555,8 +579,8 @@
     <div id="toast" class="toast" role="status" hidden></div>
   </div>
 
-  <script src="config.js?v=13"></script>
-  <script src="store.js?v=13"></script>
-  <script src="app.js?v=13"></script>
+  <script src="config.js?v=16"></script>
+  <script src="store.js?v=16"></script>
+  <script src="app.js?v=16"></script>
 </body>
 </html>
