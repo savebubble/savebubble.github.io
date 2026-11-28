@@ -2057,6 +2057,8 @@
     let previewing = false;
     let seeking = false;
     let loopTimer = 0;
+    let lastSeekAt = 0;
+    let autoStarted = false;
 
     let ytApiPromise = null;
     let ytPlayer = null;
@@ -2174,20 +2176,24 @@
 
     function enforceLoopTick() {
       if (!isPlaying) return;
+      const now = Date.now();
+      const canSeek = now - lastSeekAt > 1200;
       const { startSec, endSec } = getClipBounds();
       if (activeMode === "audio" && audioEl) {
         const cur = audioEl.currentTime || 0;
         if (Number.isFinite(audioEl.duration) && audioEl.duration > 0) {
           updateSeekUI(cur, audioEl.duration);
         }
-        if (endSec > startSec && cur >= endSec) {
+        if (canSeek && endSec > startSec && cur >= endSec) {
+          lastSeekAt = now;
           audioEl.currentTime = startSec;
         }
       } else if (activeMode === "youtube" && ytPlayer && ytReady && typeof ytPlayer.getCurrentTime === "function") {
         const cur = ytPlayer.getCurrentTime() || 0;
         const dur = typeof ytPlayer.getDuration === "function" ? ytPlayer.getDuration() : 0;
         if (dur > 0) updateSeekUI(cur, dur);
-        if (endSec > startSec && cur >= endSec) {
+        if (canSeek && endSec > startSec && cur >= endSec) {
+          lastSeekAt = now;
           ytPlayer.seekTo(startSec, true);
         }
       }
@@ -2221,32 +2227,38 @@
 
     async function ensureYoutubePlayer(videoId) {
       ytPendingId = videoId;
-      const YT = await loadYoutubeApi();
-      if (!ytHost) return;
       const { startSec } = getClipBounds();
+      // 이미 준비된 플레이어가 있으면 await 없이 즉시 동기 재생 (모바일 자동재생 차단 방지)
       if (ytPlayer && ytReady) {
-        if (ytPlayer.getVideoData && ytPlayer.getVideoData().video_id !== videoId) {
-          ytPlayer.loadVideoById({ videoId, startSeconds: startSec });
-        } else if (startSec > 0 && (ytPlayer.getCurrentTime() || 0) < startSec) {
-          ytPlayer.seekTo(startSec, true);
-        }
+        const curId = ytPlayer.getVideoData && ytPlayer.getVideoData().video_id;
         applyVolume(previewing ? Number(volSlider?.value || 45) : currentVolume());
-        if (ytWantPlay) ytPlayer.playVideo();
+        if (curId && curId !== videoId) {
+          ytPlayer.loadVideoById({ videoId, startSeconds: startSec });
+        } else {
+          const curT = (typeof ytPlayer.getCurrentTime === "function" ? ytPlayer.getCurrentTime() : 0) || 0;
+          if (startSec > 0 && curT < startSec - 0.5) {
+            lastSeekAt = Date.now();
+            ytPlayer.seekTo(startSec, true);
+          }
+          if (ytWantPlay) ytPlayer.playVideo();
+        }
         return;
       }
-      if (ytPlayer) return;
+      const YT = await loadYoutubeApi();
+      if (!ytHost || ytPlayer) return;
       ytHost.innerHTML = '<div id="bgm-yt-frame"></div>';
       ytPlayer = new YT.Player("bgm-yt-frame", {
-        height: "1",
-        width: "1",
+        height: "200",
+        width: "200",
         videoId,
         playerVars: {
-          autoplay: 0,
+          autoplay: ytWantPlay ? 1 : 0,
           controls: 0,
           loop: 1,
           playlist: videoId,
           start: startSec,
           playsinline: 1,
+          origin: location.origin,
         },
         events: {
           onReady: () => {
@@ -2256,20 +2268,26 @@
             if (ytPendingId && ytPendingId !== videoId) {
               ytPlayer.loadVideoById({ videoId: ytPendingId, startSeconds: b.startSec });
             } else if (b.startSec > 0) {
+              lastSeekAt = Date.now();
               ytPlayer.seekTo(b.startSec, true);
             }
             if (ytWantPlay) ytPlayer.playVideo();
           },
           onStateChange: (ev) => {
-            if (ev.data === YT.PlayerState.PLAYING) setPlayingUI(true);
-            else if (ev.data === YT.PlayerState.PAUSED) setPlayingUI(false);
-            else if (ev.data === YT.PlayerState.ENDED) {
+            if (ev.data === YT.PlayerState.PLAYING) {
+              autoStarted = true;
+              setPlayingUI(true);
+            } else if (ev.data === YT.PlayerState.PAUSED) {
+              setPlayingUI(false);
+            } else if (ev.data === YT.PlayerState.ENDED) {
               const b = getClipBounds();
+              lastSeekAt = Date.now();
               ytPlayer.seekTo(b.startSec, true);
               ytPlayer.playVideo();
             }
           },
           onError: () => {
+            ytWantPlay = false;
             setPlayingUI(false);
             toast("이 유튜브 영상은 퍼가기가 막혀 있어요. 다른 링크나 MP3 파일을 써 주세요.", 3800);
           },
@@ -2290,8 +2308,11 @@
       if (!audioEl) return;
       const { startSec, endSec } = getClipBounds();
       const cur = audioEl.currentTime || 0;
-      if (cur < startSec || (endSec > startSec && cur >= endSec)) {
-        try { audioEl.currentTime = startSec; } catch (e) {}
+      if (cur < startSec - 0.5 || (endSec > startSec && cur >= endSec)) {
+        try {
+          lastSeekAt = Date.now();
+          audioEl.currentTime = startSec;
+        } catch (e) {}
       }
     }
 
@@ -2304,7 +2325,7 @@
         const p = audioEl.play();
         if (p && typeof p.then === "function") {
           p.then(() => {
-            seekAudioToStartIfNeeded();
+            autoStarted = true;
             setPlayingUI(true);
           }).catch(() => setPlayingUI(false));
         }
@@ -2316,7 +2337,7 @@
 
     function togglePlay() {
       if (activeMode === "none") return;
-      if (isPlaying) {
+      if (isPlaying || ytWantPlay) {
         userPaused = true;
         stopAll();
       } else {
@@ -2618,12 +2639,35 @@
       });
 
       const onFirstGesture = (e) => {
-        if (e.target && e.target.closest(".js-bgm-toggle")) return;
-        if (activeMode !== "none" && !isPlaying && !userPaused) {
-          playCurrent(false);
-        }
+        if (autoStarted || userPaused || activeMode === "none" || isPlaying) return;
+        if (e.target && e.target.closest(".js-bgm-toggle, .modal")) return;
+        playCurrent(false);
       };
       document.addEventListener("pointerdown", onFirstGesture, { passive: true });
+
+      // 설정창의 켜기 / 끄기 버튼을 누르면 바로 반영 (저장된 노래가 있을 때)
+      $$('input[name="bgmEnabled"]').forEach((r) => {
+        r.addEventListener("change", async () => {
+          const enabled = r.value === "on";
+          if (!enabled) {
+            previewing = false;
+            userPaused = true;
+            stopAll();
+          } else {
+            userPaused = false;
+          }
+          const prev = state.remote.bgm || {};
+          if (!pendingFile && (prev.url || prev.videoId)) {
+            if (enabled) {
+              activeMode = prev.mode || (prev.videoId ? "youtube" : "audio");
+              if (activeMode === "youtube") ytPendingId = prev.videoId;
+              else if (audioEl && audioEl.getAttribute("src") !== prev.url) audioEl.src = prev.url;
+              playCurrent(true);
+            }
+            await save("bgm", { ...prev, enabled, updatedAt: Date.now() }, enabled ? "배경음악을 켰어요 🎵" : "배경음악을 껐어요");
+          }
+        });
+      });
 
       if (audioEl) {
         audioEl.addEventListener("loadedmetadata", () => {
@@ -2635,18 +2679,24 @@
           if (Number.isFinite(audioEl.duration) && audioEl.duration > 0) {
             updateSeekUI(cur, audioEl.duration);
           }
+          const now = Date.now();
           const { startSec, endSec } = getClipBounds();
-          if (endSec > startSec && cur >= endSec) {
+          if (now - lastSeekAt > 1200 && endSec > startSec && cur >= endSec) {
+            lastSeekAt = now;
             audioEl.currentTime = startSec;
           }
         });
         audioEl.addEventListener("ended", () => {
           const { startSec } = getClipBounds();
+          lastSeekAt = Date.now();
           audioEl.currentTime = startSec;
           audioEl.play().catch(() => {});
         });
         audioEl.addEventListener("play", () => setPlayingUI(true));
         audioEl.addEventListener("pause", () => setPlayingUI(false));
+        audioEl.addEventListener("error", () => {
+          setPlayingUI(false);
+        });
       }
 
       if (seekSlider) {

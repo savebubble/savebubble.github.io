@@ -790,6 +790,7 @@ mark.is-current { background: #ff9d2e; }
 .small-btn.ghost { background: #f0f0f4; color: #333; }
 .small-btn:active { filter: brightness(.92); }
 .segmented {
+  position: relative;
   display: flex;
   padding: 4px;
   background: #f0f0f4;
@@ -1230,12 +1231,13 @@ mark.is-current { background: #ff9d2e; }
 /* ---------- 배경음악 (BGM) 버튼 & 설정 ---------- */
 .bgm-yt-host {
   position: fixed;
-  width: 1px;
-  height: 1px;
-  left: -9999px;
-  top: -9999px;
-  opacity: 0;
+  width: 200px;
+  height: 200px;
+  right: 0;
+  bottom: 0;
+  opacity: .001;
   pointer-events: none;
+  z-index: -1;
 }
 .bgm-pill {
   position: absolute;
